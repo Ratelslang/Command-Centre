@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#b0be8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CMD CENTRE">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Philip's Command Centre</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   VARIABLES & RESET
+═══════════════════════════════════════════ */
+:root {
+  --sand:#7a6a4a; --sand-l:#9a8a6a; --sand-p:#c8c0a8; --sand-d:#5a4a30;
+  --camo-d:#8a9e6a; --camo-m:#9eb07a; --camo-l:#b4c890;
+  --text:#2a3018; --text-s:#4a5a30; --text-d:#7a8a5a;
+  --bg:#b8c498; --card:#c8d4a8; --card2:#d4deb8;
+  --border:rgba(80,100,50,.18); --border-s:rgba(80,100,50,.35);
+  --accent:#4a6030; --accent-b:#3a5020;
+  --danger:#8a3a20; --danger-l:#a04a30;
+  --gold:#7a6020; --success:#3a6a2a;
+  --radius:6px;
+  --safe-top: env(safe-area-inset-top);
+  --safe-bot: env(safe-area-inset-bottom);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html{height:100%;overflow:hidden;}
+body{
+  font-family:'Rajdhani',sans-serif;
+  background:var(--bg);color:var(--text);
+  height:100%;display:flex;flex-direction:column;
+  overflow:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;opacity:.18;
+}
+
+/* ═══════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════ */
+.header{
+  background:linear-gradient(135deg,#8a9e6a 0%,#7a9058 50%,#9aaa78 100%);
+  border-bottom:2px solid rgba(60,80,30,.4);
+  padding:0 16px;padding-top:var(--safe-top);
+  display:flex;align-items:center;gap:12px;
+  height:calc(64px + var(--safe-top));
+  flex-shrink:0;position:relative;z-index:100;
+  box-shadow:0 4px 20px rgba(60,80,30,.2);
+}
+.logo-svg{width:44px;height:44px;flex-shrink:0;}
+.header-info{flex:1;min-width:0;}
+.header-title{
+  font-family:'Oswald',sans-serif;font-size:17px;font-weight:700;
+  letter-spacing:3px;color:var(--text);text-transform:uppercase;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.header-sub{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-d);letter-spacing:1.5px;}
+.header-clock{text-align:right;flex-shrink:0;}
+#live-time{font-family:'Share Tech Mono',monospace;font-size:18px;color:#1e2c10;letter-spacing:1px;}
+#live-date{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-d);letter-spacing:1px;}
+
+/* ═══════════════════════════════════════════
+   BOTTOM NAV (mobile) + TOP NAV (desktop)
+═══════════════════════════════════════════ */
+.nav-top{
+  background:var(--card2);border-bottom:1px solid var(--border);
+  display:flex;overflow-x:auto;scrollbar-width:none;
+  flex-shrink:0;position:relative;z-index:99;
+}
+.nav-top::-webkit-scrollbar{display:none;}
+.nav-bot{
+  display:none;
+  background:var(--card2);border-top:2px solid rgba(60,80,30,.35);
+  flex-shrink:0;position:relative;z-index:99;
+  padding-bottom:var(--safe-bot);
+}
+
+.nav-tab{
+  padding:12px 18px;
+  font-family:'Oswald',sans-serif;font-size:12px;font-weight:500;
+  letter-spacing:2.5px;color:var(--text-d);
+  cursor:pointer;border:none;background:none;
+  border-bottom:2px solid transparent;
+  transition:all .2s;white-space:nowrap;
+  display:flex;align-items:center;gap:7px;text-transform:uppercase;
+}
+.nav-tab:hover{color:var(--sand);background:rgba(196,168,130,.05);}
+.nav-tab.active{color:var(--accent-b);border-bottom-color:var(--accent-b);background:rgba(60,80,30,.1);}
+
+/* mobile bottom tabs */
+.bot-tab{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:8px 4px;font-family:'Oswald',sans-serif;font-size:9px;letter-spacing:1.5px;
+  color:var(--text-d);cursor:pointer;border:none;background:none;
+  border-top:2px solid transparent;transition:all .2s;text-transform:uppercase;gap:3px;
+}
+.bot-tab .tab-icon{font-size:18px;line-height:1;}
+.bot-tab.active{color:var(--accent-b);border-top-color:var(--accent-b);}
+
+/* ═══════════════════════════════════════════
+   SCROLL AREA
+═══════════════════════════════════════════ */
+.scroll-area{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;position:relative;z-index:1;}
+.main{padding:16px;max-width:1400px;margin:0 auto;}
+
+/* ═══════════════════════════════════════════
+   PANELS
+═══════════════════════════════════════════ */
+.panel{display:none;}
+.panel.active{display:block;animation:fadeIn .2s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ═══════════════════════════════════════════
+   CARDS
+═══════════════════════════════════════════ */
+.card{
+  background:rgba(255,255,255,0.38);border:1px solid var(--border);
+  border-radius:var(--radius);padding:16px;margin-bottom:14px;
+  position:relative;overflow:hidden;
+}
+.card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--accent);}
+.card.personal::before{background:var(--sand-d);}
+.card.danger::before{background:var(--danger);}
+.card.gold::before{background:var(--gold);}
+
+.card-title{
+  font-family:'Oswald',sans-serif;font-size:12px;font-weight:600;
+  letter-spacing:2.5px;color:var(--text-s);text-transform:uppercase;
+  margin-bottom:14px;display:flex;align-items:center;gap:8px;
+}
+.card-title .icon{font-size:15px;}
+
+/* ═══════════════════════════════════════════
+   GRID
+═══════════════════════════════════════════ */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+@media(max-width:900px){.g3{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.g2,.g3{grid-template-columns:1fr;}}
+
+/* ═══════════════════════════════════════════
+   FORM ELEMENTS
+═══════════════════════════════════════════ */
+.field{margin-bottom:10px;}
+.field label,.fl{
+  display:block;font-size:11px;font-weight:600;
+  letter-spacing:2px;color:var(--text-d);
+  margin-bottom:4px;text-transform:uppercase;
+}
+input[type=text],input[type=date],input[type=time],input[type=number],textarea,select{
+  width:100%;background:rgba(255,255,255,0.45);border:1px solid var(--border);
+  border-radius:4px;color:var(--text);
+  padding:10px 12px;font-family:'Rajdhani',sans-serif;font-size:15px;
+  outline:none;transition:border-color .2s;
+  -webkit-appearance:none;appearance:none;
+}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);background:rgba(255,255,255,0.6);}
+input::placeholder,textarea::placeholder{color:var(--text-d);}
+select option{background:var(--card2);}
+textarea{resize:vertical;min-height:70px;}
+.row-inputs{display:flex;gap:8px;}
+.row-inputs>*{flex:1;}
+
+/* ═══════════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════════ */
+.btn{
+  padding:11px 18px;font-family:'Oswald',sans-serif;font-size:13px;
+  font-weight:600;letter-spacing:2.5px;text-transform:uppercase;
+  border:none;border-radius:4px;cursor:pointer;transition:all .2s;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn-p{background:#8a9e6a;color:#1a2410;border:1px solid #4a6030;}
+.btn-p:hover,.btn-p:active{background:#9aae7a;}
+.btn-s{background:#6a7a4a;color:#f0f4e8;}
+.btn-s:hover,.btn-s:active{background:#8a9a6a;}
+.btn-d{background:var(--danger);color:var(--text);}
+.btn-d:hover,.btn-d:active{background:var(--danger-l);}
+.btn-g{background:rgba(100,90,20,.15);color:#5a4a10;border:1px solid #7a6a20;}
+.btn-sm{padding:7px 13px;font-size:11px;}
+.btn-full{width:100%;margin-top:8px;}
+
+/* ═══════════════════════════════════════════
+   CHECKLIST
+═══════════════════════════════════════════ */
+.check-item{
+  display:flex;align-items:center;gap:12px;
+  padding:11px 10px;border-bottom:1px solid var(--border);
+  transition:background .15s;
+}
+.check-item:hover{background:rgba(196,168,130,.04);}
+.check-item:last-child{border-bottom:none;}
+.check-item input[type=checkbox]{
+  width:20px;height:20px;margin:0;
+  accent-color:var(--accent);cursor:pointer;flex-shrink:0;
+}
+.check-item .cl{flex:1;font-size:15px;cursor:pointer;line-height:1.3;}
+.check-item.done .cl{text-decoration:line-through;color:var(--text-d);}
+.rm-btn{background:none;border:none;color:var(--text-d);cursor:pointer;
+  font-size:20px;padding:2px 8px;transition:color .2s;line-height:1;}
+.rm-btn:hover,.rm-btn:active{color:var(--danger-l);}
+
+/* ═══════════════════════════════════════════
+   BADGES
+═══════════════════════════════════════════ */
+.badge{
+  display:inline-block;padding:2px 7px;border-radius:2px;
+  font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;font-weight:600;
+}
+.b-g{background:rgba(60,100,30,.2);color:#3a5020;border:1px solid #4a6a30;}
+.b-r{background:rgba(140,50,20,.2);color:#7a2a10;border:1px solid #8a3a20;}
+.b-s{background:rgba(100,80,40,.2);color:#5a4a20;border:1px solid #7a6a3a;}
+.b-y{background:rgba(120,100,20,.2);color:#6a5010;border:1px solid #8a7030;}
+.b-red{background:rgba(140,50,20,.35);color:#8a3a18;border:1px solid #a04a30;}
+
+/* ═══════════════════════════════════════════
+   LIST ITEMS (reminders / events / comms / notes)
+═══════════════════════════════════════════ */
+.list-item{
+  display:flex;align-items:flex-start;gap:12px;
+  padding:12px 10px;border-bottom:1px solid var(--border);
+}
+.list-item:last-child{border-bottom:none;}
+.li-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.li-body{flex:1;min-width:0;}
+.li-title{font-size:15px;font-weight:600;line-height:1.3;}
+.li-meta{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-d);margin-top:3px;line-height:1.5;}
+.li-content{font-size:14px;color:var(--text-s);margin-top:4px;line-height:1.5;}
+
+/* ═══════════════════════════════════════════
+   STATS ROW
+═══════════════════════════════════════════ */
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);}
+.stat-row:last-child{border-bottom:none;}
+.stat-label{color:var(--text-d);font-size:14px;}
+.stat-val{font-family:'Share Tech Mono',monospace;font-size:20px;color:var(--accent-b);}
+
+/* ═══════════════════════════════════════════
+   SITE STATUS
+═══════════════════════════════════════════ */
+.site-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);}
+.site-row:last-child{border-bottom:none;}
+.s-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;box-shadow:0 0 6px currentColor;}
+.d-g{background:#5aaa4a;color:#5aaa4a;} .d-r{background:#c05a3a;color:#c05a3a;} .d-y{background:#c0a03a;color:#c0a03a;}
+.site-name{font-weight:600;font-size:15px;flex:1;}
+.site-sel{width:auto!important;margin:0!important;padding:6px 8px!important;font-size:12px!important;}
+
+/* ═══════════════════════════════════════════
+   WEEK GRID
+═══════════════════════════════════════════ */
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+@media(max-width:600px){.week-grid{grid-template-columns:repeat(4,1fr);}}
+.day-cell{background:rgba(255,255,255,0.25);border:1px solid var(--border);border-radius:4px;padding:8px 6px;min-height:90px;}
+.day-cell.today{border-color:var(--accent);background:rgba(255,255,255,0.4);}
+.day-lbl{font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:2px;color:var(--text-d);margin-bottom:4px;}
+.day-num{font-family:'Oswald',sans-serif;font-size:18px;font-weight:700;margin-bottom:4px;}
+.day-cell.today .day-num{color:var(--accent-b);}
+.day-ev{font-size:10px;background:rgba(60,80,30,.15);border-left:2px solid var(--accent);padding:2px 4px;margin-bottom:2px;border-radius:1px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.day-ev.p-ev{background:rgba(90,70,30,.15);border-left-color:var(--sand-d);}
+
+/* ═══════════════════════════════════════════
+   COMMS LOG
+═══════════════════════════════════════════ */
+.log-item{padding:11px 10px;border-bottom:1px solid var(--border);display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:start;}
+.log-time{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--accent);}
+.log-date{font-size:9px;color:var(--text-d);}
+
+/* ═══════════════════════════════════════════
+   EOD
+═══════════════════════════════════════════ */
+.wa-box{background:#d4e0b8;border:1px solid #6a8a4a;border-radius:4px;padding:16px;font-family:'Share Tech Mono',monospace;font-size:13px;line-height:1.9;color:#2a4818;white-space:pre-wrap;min-height:160px;}
+.site-checks{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;}
+.site-check-label{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;}
+.site-check-label input{width:18px;height:18px;margin:0;accent-color:var(--accent);}
+
+/* ═══════════════════════════════════════════
+   SECTION HEADER
+═══════════════════════════════════════════ */
+.sec-hdr{font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:3px;color:var(--text-d);
+  text-transform:uppercase;margin:16px 0 8px;display:flex;align-items:center;gap:10px;}
+.sec-hdr::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ═══════════════════════════════════════════
+   PRIORITY BAR
+═══════════════════════════════════════════ */
+.add-row{display:flex;gap:8px;margin-top:10px;}
+.add-row input{flex:1;}
+.add-row select{width:auto!important;padding:10px 6px!important;}
+
+/* ═══════════════════════════════════════════
+   SCROLLBAR
+═══════════════════════════════════════════ */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:#8a9e6a;border-radius:2px;}
+
+/* ═══════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════ */
+.toast{
+  position:fixed;bottom:calc(80px + var(--safe-bot));left:50%;transform:translateX(-50%);
+  background:#8a9e6a;border:1px solid #4a6030;color:#2a3818;
+  padding:10px 22px;border-radius:4px;font-family:'Oswald',sans-serif;
+  letter-spacing:2px;font-size:13px;z-index:999;
+  opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;
+}
+.toast.show{opacity:1;}
+
+/* ═══════════════════════════════════════════
+   INSTALL BANNER
+═══════════════════════════════════════════ */
+.install-banner{
+  background:#9aae7a;border-bottom:1px solid #4a6030;
+  padding:10px 16px;display:none;align-items:center;gap:12px;flex-shrink:0;
+}
+.install-banner p{flex:1;font-size:14px;color:var(--text-s);}
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE — MOBILE
+═══════════════════════════════════════════ */
+@media(max-width:640px){
+  .nav-top{display:none;}
+  .nav-bot{display:flex;}
+  .toast{bottom:calc(70px + var(--safe-bot));}
+  .main{padding:12px;}
+  .header-title{font-size:14px;letter-spacing:2px;}
+}
+@media(min-width:641px){
+  .nav-bot{display:none!important;}
+}
+
+/* pulse anim */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.pulse{animation:pulse 1.8s infinite;}
+
+/* empty state */
+.empty{color:var(--text-d);font-size:14px;padding:14px 0;text-align:center;}
+
+/* ═══════════════════════════════════════════
+   SAGE TEXTURE THEME
+═══════════════════════════════════════════ */
+body {
+  background: #b8c498 !important;
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.65' numOctaves='5' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23t)' opacity='0.06'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 300px 300px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 1;
+  mix-blend-mode: multiply;
+}
+.scroll-area { background: transparent; }
+.card {
+  background: rgba(210,222,185,0.72) !important;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  box-shadow: 0 2px 12px rgba(60,80,30,0.1);
+}
+.card::before { background: var(--accent) !important; }
+.card.personal::before { background: var(--sand-d) !important; }
+.card.danger::before { background: var(--danger) !important; }
+.card.gold::before { background: var(--gold) !important; }
+.nav-top, .nav-bot {
+  background: rgba(180,198,148,0.95) !important;
+  backdrop-filter: blur(8px);
+}
+.header {
+  background: linear-gradient(135deg, #7a9060 0%, #6a8050 50%, #8a9e6a 100%) !important;
+}
+.header-title { color: #f0f4e8 !important; }
+.header-sub { color: rgba(240,244,232,0.7) !important; }
+#live-time { color: #e8f0d0 !important; }
+#live-date { color: rgba(240,244,232,0.6) !important; }
+.nav-tab { color: #4a5a30 !important; }
+.nav-tab:hover { color: #2a3818 !important; background: rgba(60,80,30,0.08) !important; }
+.nav-tab.active { color: #1e2c10 !important; border-bottom-color: #3a5020 !important; background: rgba(60,80,30,0.12) !important; }
+.bot-tab { color: #4a5a30 !important; }
+.bot-tab.active { color: #1e2c10 !important; border-top-color: #3a5020 !important; }
+.card-title { color: #3a5020 !important; }
+.sec-hdr { color: #5a6a3a !important; }
+.sec-hdr::after { background: rgba(60,80,30,0.2) !important; }
+.stat-label { color: #5a6a3a !important; }
+.stat-val { color: #1e2c10 !important; font-weight: 700; }
+.li-meta, .log-time { color: #5a6a3a !important; }
+.li-title { color: #1e2c10 !important; }
+.li-content { color: #3a4a20 !important; }
+.log-date { color: #6a7a4a !important; }
+.site-name { color: #1e2c10 !important; }
+.day-lbl { color: #5a6a3a !important; }
+.day-num { color: #1e2c10 !important; }
+.day-cell { background: rgba(220,230,195,0.5) !important; border-color: rgba(80,100,50,0.2) !important; }
+.day-cell.today { background: rgba(200,220,165,0.7) !important; border-color: #4a6030 !important; }
+.day-ev { background: rgba(60,80,30,0.12) !important; border-left-color: #4a6030 !important; color: #2a3818 !important; }
+input[type=text], input[type=date], input[type=time], input[type=number], textarea, select {
+  background: rgba(240,245,225,0.7) !important;
+  border-color: rgba(80,100,50,0.25) !important;
+  color: #1e2c10 !important;
+}
+input::placeholder, textarea::placeholder { color: #7a8a5a !important; }
+input:focus, textarea:focus, select:focus {
+  background: rgba(248,252,235,0.9) !important;
+  border-color: #4a6030 !important;
+  box-shadow: 0 0 0 3px rgba(74,96,48,0.12) !important;
+}
+select option { background: #c8d4a8; color: #1e2c10; }
+.check-item { border-bottom-color: rgba(80,100,50,0.15) !important; }
+.check-item .cl { color: #1e2c10 !important; }
+.check-item.done .cl { color: #8a9a6a !important; }
+.rm-btn { color: #8a9a6a !important; }
+.rm-btn:hover { color: #8a3a20 !important; }
+.stat-row { border-bottom-color: rgba(80,100,50,0.15) !important; }
+.site-row { border-bottom-color: rgba(80,100,50,0.15) !important; }
+.list-item { border-bottom-color: rgba(80,100,50,0.15) !important; }
+.log-item { border-bottom-color: rgba(80,100,50,0.15) !important; }
+::-webkit-scrollbar-track { background: rgba(180,198,148,0.4) !important; }
+::-webkit-scrollbar-thumb { background: rgba(80,100,50,0.35) !important; }
+.empty { color: #7a8a5a !important; }
+.wa-box {
+  background: rgba(220,235,190,0.8) !important;
+  border-color: rgba(80,120,50,0.4) !important;
+  color: #1e3010 !important;
+}
+.install-banner { background: rgba(170,190,130,0.95) !important; border-bottom-color: #4a6030 !important; }
+.install-banner p { color: #2a3818 !important; }
+.toast { background: #7a9060 !important; border-color: #3a5020 !important; color: #f0f4e8 !important; }
+
+</style>
+</head>
+<body>
+
+<!-- INSTALL BANNER -->
+<div class="install-banner" id="install-banner">
+  <p>📲 Install Command Centre on your home screen for offline access</p>
+  <button class="btn btn-p btn-sm" id="install-btn">Install</button>
+  <button class="btn btn-sm" style="background:none;color:var(--text-d);" onclick="document.getElementById('install-banner').style.display='none'">✕</button>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <svg class="logo-svg" viewBox="0 0 52 52" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="26,2 50,12 50,32 26,50 2,32 2,12" fill="#8a9e6a" stroke="#4a6030" stroke-width="1.5"/>
+    <polygon points="26,6 46,14 46,31 26,46 6,31 6,14" fill="#9aae7a"/>
+    <line x1="2" y1="12" x2="10" y2="16" stroke="rgba(30,44,16,0.4)" stroke-width=".8" opacity=".5"/>
+    <line x1="50" y1="12" x2="42" y2="16" stroke="rgba(30,44,16,0.4)" stroke-width=".8" opacity=".5"/>
+    <line x1="26" y1="50" x2="26" y2="42" stroke="rgba(30,44,16,0.4)" stroke-width=".8" opacity=".5"/>
+    <text x="26" y="35" text-anchor="middle" font-family="Oswald,sans-serif" font-size="26" font-weight="700" fill="#3a5020" letter-spacing="-1">P</text>
+    <line x1="14" y1="10" x2="38" y2="10" stroke="#4a6030" stroke-width="1" opacity=".6"/>
+  </svg>
+  <div class="header-info">
+    <div class="header-title">Command Centre</div>
+    <div class="header-sub">SOFT-ICE SECURITY · PHILIP</div>
+  </div>
+  <div class="header-clock">
+    <div id="live-time">00:00:00</div>
+    <div id="live-date">MON 00 JAN 0000</div>
+  </div>
+</div>
+
+<!-- DESKTOP NAV (top) -->
+<div class="nav-top" id="nav-top">
+  <button class="nav-tab active" data-tab="dashboard">⬡ Dashboard</button>
+  <button class="nav-tab" data-tab="tasks">✓ Tasks</button>
+  <button class="nav-tab" data-tab="schedule">◈ Schedule</button>
+  <button class="nav-tab" data-tab="reminders">◉ Reminders</button>
+  <button class="nav-tab" data-tab="comms">◎ Comms</button>
+  <button class="nav-tab" data-tab="eod">⬚ EOD Report</button>
+  <button class="nav-tab" data-tab="notes">⊟ Notes</button>
+</div>
+
+<!-- SCROLL AREA -->
+<div class="scroll-area" id="scroll-area">
+<div class="main">
+
+<!-- ══════════════════════════════════
+     DASHBOARD
+══════════════════════════════════ -->
+<div id="tab-dashboard" class="panel active">
+  <div class="g3">
+    <!-- Site Status -->
+    <div class="card">
+      <div class="card-title"><span class="icon">🏢</span>Site Status</div>
+      <div class="site-row">
+        <div class="s-dot d-g" id="dot-1"></div>
+        <div><div class="site-name">Soft Ice Catering</div><div style="font-size:12px;color:var(--text-d)">Main Site</div></div>
+        <select class="site-sel" id="status-1" onchange="updateSiteDot(1)">
+          <option>SECURED</option><option>ACTIVE</option><option>PATROL</option><option>ALERT</option>
+        </select>
+      </div>
+      <div class="site-row">
+        <div class="s-dot d-g" id="dot-2"></div>
+        <div><div class="site-name">APS Warehouse</div><div style="font-size:12px;color:var(--text-d)">Warehouse A</div></div>
+        <select class="site-sel" id="status-2" onchange="updateSiteDot(2)">
+          <option>SECURED</option><option>ACTIVE</option><option>PATROL</option><option>ALERT</option>
+        </select>
+      </div>
+      <div class="site-row">
+        <div class="s-dot d-g" id="dot-3"></div>
+        <div><div class="site-name">Unit 13</div><div style="font-size:12px;color:var(--text-d)">Warehouse B</div></div>
+        <select class="site-sel" id="status-3" onchange="updateSiteDot(3)">
+          <option>SECURED</option><option>ACTIVE</option><option>PATROL</option><option>ALERT</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span>Today's Summary</div>
+      <div class="stat-row"><span class="stat-label">Tasks Done</span><span class="stat-val" id="d-tasks">0/0</span></div>
+      <div class="stat-row"><span class="stat-label">Routine</span><span class="stat-val" id="d-routine">0/5</span></div>
+      <div class="stat-row"><span class="stat-label">Reminders Today</span><span class="stat-val" id="d-rems" style="color:var(--sand)">0</span></div>
+      <div class="stat-row"><span class="stat-label">Comms Logged</span><span class="stat-val" id="d-comms" style="color:var(--text-s)">0</span></div>
+      <div class="stat-row"><span class="stat-label">Notes</span><span class="stat-val" id="d-notes" style="color:var(--text-s)">0</span></div>
+    </div>
+
+    <!-- Quick Add -->
+    <div class="card gold">
+      <div class="card-title"><span class="icon">⚡</span>Quick Add</div>
+      <div class="field"><label>Task</label>
+        <div class="add-row"><input type="text" id="q-task" placeholder="Add work task..."><button class="btn btn-p btn-sm" onclick="quickTask()">+</button></div>
+      </div>
+      <div class="field"><label>Reminder (today)</label>
+        <div class="add-row"><input type="text" id="q-rem" placeholder="Reminder..."><button class="btn btn-s btn-sm" onclick="quickRem()">+</button></div>
+      </div>
+      <div class="field"><label>Note</label>
+        <div class="add-row"><input type="text" id="q-note" placeholder="Quick note..."><button class="btn btn-s btn-sm" onclick="quickNote()">+</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upcoming -->
+  <div class="card personal">
+    <div class="card-title"><span class="icon">🔔</span>Upcoming — Next 7 Days</div>
+    <div id="d-upcoming"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     TASKS
+══════════════════════════════════ -->
+<div id="tab-tasks" class="panel">
+  <div class="g2">
+    <div>
+      <div class="card">
+        <div class="card-title"><span class="icon">💼</span>Work Tasks</div>
+        <div id="work-list"></div>
+        <div class="add-row" style="margin-top:12px;">
+          <input type="text" id="new-work" placeholder="New work task...">
+          <select id="work-pri"><option value="high">High</option><option value="med" selected>Med</option><option value="low">Low</option></select>
+          <button class="btn btn-p btn-sm" onclick="addTask('work')">Add</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🔁</span>Daily Routine</div>
+        <div id="routine-wrap">
+          <div class="check-item" id="ri-r1"><input type="checkbox" id="r1" onchange="toggleRoutine(this)"><label class="cl" for="r1">Lock up all sites</label></div>
+          <div class="check-item" id="ri-r2"><input type="checkbox" id="r2" onchange="toggleRoutine(this)"><label class="cl" for="r2">Arm alarm systems</label></div>
+          <div class="check-item" id="ri-r3"><input type="checkbox" id="r3" onchange="toggleRoutine(this)"><label class="cl" for="r3">Complete perimeter patrol</label></div>
+          <div class="check-item" id="ri-r4"><input type="checkbox" id="r4" onchange="toggleRoutine(this)"><label class="cl" for="r4">Submit EOD report to boss</label></div>
+          <div class="check-item" id="ri-r5"><input type="checkbox" id="r5" onchange="toggleRoutine(this)"><label class="cl" for="r5">Update handover notes</label></div>
+        </div>
+        <button class="btn btn-sm btn-d" style="margin-top:12px;" onclick="resetRoutine()">Reset Routine</button>
+      </div>
+    </div>
+
+    <div class="card personal">
+      <div class="card-title"><span class="icon">🏠</span>Personal Tasks</div>
+      <div id="personal-list"></div>
+      <div class="add-row" style="margin-top:12px;">
+        <input type="text" id="new-personal" placeholder="New personal task...">
+        <select id="personal-pri"><option value="high">High</option><option value="med" selected>Med</option><option value="low">Low</option></select>
+        <button class="btn btn-s btn-sm" onclick="addTask('personal')">Add</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCHEDULE
+══════════════════════════════════ -->
+<div id="tab-schedule" class="panel">
+  <div class="card" style="margin-bottom:14px;">
+    <div class="card-title"><span class="icon">📅</span>Week at a Glance</div>
+    <div class="week-grid" id="week-grid"></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title"><span class="icon">➕</span>Add Event</div>
+      <div class="field"><label>Title</label><input type="text" id="ev-title" placeholder="e.g. Site inspection, Doctor..."></div>
+      <div class="field"><label>Date</label><input type="date" id="ev-date"></div>
+      <div class="field"><label>Time (optional)</label><input type="time" id="ev-time"></div>
+      <div class="field"><label>Type</label>
+        <select id="ev-type"><option value="work">Work</option><option value="personal">Personal</option></select>
+      </div>
+      <button class="btn btn-p btn-full" onclick="addEvent()">Add Event</button>
+    </div>
+    <div class="card personal">
+      <div class="card-title"><span class="icon">📋</span>All Events</div>
+      <div id="ev-list" style="max-height:340px;overflow-y:auto;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     REMINDERS
+══════════════════════════════════ -->
+<div id="tab-reminders" class="panel">
+  <div class="g2">
+    <div class="card">
+      <div class="card-title"><span class="icon">🔔</span>Add Reminder</div>
+      <div class="field"><label>What to remember</label><input type="text" id="rem-title" placeholder="e.g. Renew PSIRA, Doctor appt..."></div>
+      <div class="field"><label>Date</label><input type="date" id="rem-date"></div>
+      <div class="field"><label>Category</label>
+        <select id="rem-cat">
+          <option value="work">Work</option><option value="personal">Personal</option>
+          <option value="urgent">Urgent</option><option value="appointment">Appointment</option>
+        </select>
+      </div>
+      <div class="field"><label>Notes (optional)</label><textarea id="rem-notes" placeholder="Extra details..."></textarea></div>
+      <button class="btn btn-p btn-full" onclick="addReminder()">Set Reminder</button>
+    </div>
+    <div class="card personal">
+      <div class="card-title"><span class="icon">📋</span>All Reminders</div>
+      <div id="rem-list" style="max-height:420px;overflow-y:auto;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     COMMS
+══════════════════════════════════ -->
+<div id="tab-comms" class="panel">
+  <div class="g2">
+    <div class="card">
+      <div class="card-title"><span class="icon">📻</span>Log Communication</div>
+      <div class="field"><label>From / Channel</label><input type="text" id="c-from" placeholder="e.g. Boss, Radio, Client..."></div>
+      <div class="field"><label>Message / Summary</label><textarea id="c-msg" placeholder="What was communicated..."></textarea></div>
+      <div class="field"><label>Type</label>
+        <select id="c-type">
+          <option>WhatsApp</option><option>Call</option><option>Radio</option><option>In Person</option><option>Email</option>
+        </select>
+      </div>
+      <button class="btn btn-p btn-full" onclick="addComms()">Log Entry</button>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">📜</span>Comms History</div>
+      <div id="c-list" style="max-height:380px;overflow-y:auto;"></div>
+      <button class="btn btn-sm btn-d" style="margin-top:12px;" onclick="clearComms()">Clear All</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     EOD REPORT
+══════════════════════════════════ -->
+<div id="tab-eod" class="panel">
+  <div class="g2">
+    <div class="card">
+      <div class="card-title"><span class="icon">📝</span>EOD Report Builder</div>
+      <div class="field"><label>Your Name</label><input type="text" id="eod-name" value="Philip"></div>
+      <div class="field"><label>Sites Covered</label>
+        <div class="site-checks">
+          <label class="site-check-label"><input type="checkbox" id="es1"> Soft Ice Catering</label>
+          <label class="site-check-label"><input type="checkbox" id="es2"> APS Warehouse</label>
+          <label class="site-check-label"><input type="checkbox" id="es3"> Unit 13 Warehouse</label>
+        </div>
+      </div>
+      <div class="field"><label>Shift Time</label>
+        <div class="row-inputs"><input type="time" id="eod-start"><input type="time" id="eod-end"></div>
+      </div>
+      <div class="field"><label>Incidents / Issues</label><textarea id="eod-inc" placeholder="Any incidents, issues or concerns... (leave blank if none)"></textarea></div>
+      <div class="field"><label>Access / Visitors / Deliveries</label><textarea id="eod-acc" placeholder="Any access granted, visitors, deliveries..."></textarea></div>
+      <div class="field"><label>Additional Notes</label><textarea id="eod-xnotes" placeholder="Anything else to report..."></textarea></div>
+      <div class="field"><label>All Sites Secured & Armed?</label>
+        <select id="eod-sec">
+          <option value="✅ Yes — all sites locked and armed">✅ Yes — all secured</option>
+          <option value="⚠️ Partial — see notes">⚠️ Partial — see notes</option>
+          <option value="❌ No — issues logged above">❌ No — issues logged</option>
+        </select>
+      </div>
+      <button class="btn btn-p btn-full" onclick="genEOD()">Generate WhatsApp Report</button>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">💬</span>WhatsApp Message</div>
+      <div class="wa-box" id="eod-preview">Your report will appear here after you click Generate...</div>
+      <button class="btn btn-p btn-full" style="margin-top:12px;" onclick="copyEOD()">📋 Copy to Clipboard</button>
+      <button class="btn btn-s btn-full" style="margin-top:8px;" onclick="shareEOD()">📤 Share via WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     NOTES
+══════════════════════════════════ -->
+<div id="tab-notes" class="panel">
+  <div class="g2">
+    <div class="card">
+      <div class="card-title"><span class="icon">📓</span>Add Note</div>
+      <div class="field"><label>Title</label><input type="text" id="n-title" placeholder="Note title..."></div>
+      <div class="field"><label>Content</label><textarea id="n-content" style="min-height:100px;" placeholder="Write your note here..."></textarea></div>
+      <div class="field"><label>Tag</label>
+        <select id="n-tag">
+          <option value="work">Work</option><option value="personal">Personal</option>
+          <option value="important">Important</option><option value="follow-up">Follow-up</option>
+        </select>
+      </div>
+      <button class="btn btn-p btn-full" onclick="addNote()">Save Note</button>
+    </div>
+    <div class="card personal">
+      <div class="card-title"><span class="icon">🗒️</span>Saved Notes</div>
+      <div id="n-list" style="max-height:500px;overflow-y:auto;"></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /scroll-area -->
+
+<!-- MOBILE BOTTOM NAV -->
+<div class="nav-bot" id="nav-bot">
+  <button class="bot-tab active" data-tab="dashboard"><span class="tab-icon">⬡</span>Home</button>
+  <button class="bot-tab" data-tab="tasks"><span class="tab-icon">✓</span>Tasks</button>
+  <button class="bot-tab" data-tab="schedule"><span class="tab-icon">📅</span>Schedule</button>
+  <button class="bot-tab" data-tab="reminders"><span class="tab-icon">🔔</span>Remind</button>
+  <button class="bot-tab" data-tab="comms"><span class="tab-icon">📻</span>Comms</button>
+  <button class="bot-tab" data-tab="eod"><span class="tab-icon">📝</span>EOD</button>
+  <button class="bot-tab" data-tab="notes"><span class="tab-icon">📓</span>Notes</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// STORAGE
+// ═══════════════════════════════════════════════
+const S = {
+  get:(k,d)=>{ try{const v=localStorage.getItem('pcc2_'+k);return v?JSON.parse(v):d;}catch{return d;} },
+  set:(k,v)=>{ try{localStorage.setItem('pcc2_'+k,JSON.stringify(v));}catch{} }
+};
+
+let workTasks    = S.get('wt',[]);
+let personalTasks= S.get('pt',[]);
+let reminders    = S.get('rem',[]);
+let events       = S.get('ev',[]);
+let commsLog     = S.get('cl',[]);
+let notes        = S.get('notes',[]);
+
+// ═══════════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════════
+const DAYS=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const MONTHS=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+function tick(){
+  const n=new Date();
+  const t=n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0')+':'+n.getSeconds().toString().padStart(2,'0');
+  document.getElementById('live-time').textContent=t;
+  document.getElementById('live-date').textContent=DAYS[n.getDay()]+' '+n.getDate().toString().padStart(2,'0')+' '+MONTHS[n.getMonth()]+' '+n.getFullYear();
+}
+setInterval(tick,1000); tick();
+
+// ═══════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════
+function switchTab(tab){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab,.bot-tab').forEach(t=>{
+    t.classList.toggle('active', t.dataset.tab===tab);
+  });
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.getElementById('scroll-area').scrollTop=0;
+  if(tab==='dashboard') renderDashboard();
+  if(tab==='tasks'){renderTasks('work');renderTasks('personal');}
+  if(tab==='schedule'){renderWeek();renderEvents();}
+  if(tab==='reminders') renderReminders();
+  if(tab==='comms') renderComms();
+  if(tab==='notes') renderNotes();
+}
+
+document.querySelectorAll('.nav-tab,.bot-tab').forEach(btn=>{
+  btn.addEventListener('click',()=>switchTab(btn.dataset.tab));
+});
+
+// ═══════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2200);
+}
+
+// ═══════════════════════════════════════════════
+// SITE STATUS DOTS
+// ═══════════════════════════════════════════════
+function updateSiteDot(n){
+  const sel=document.getElementById('status-'+n);
+  const dot=document.getElementById('dot-'+n);
+  const v=sel.value;
+  dot.className='s-dot '+(v==='ALERT'?'d-r':v==='PATROL'?'d-y':'d-g');
+}
+
+// ═══════════════════════════════════════════════
+// TASKS
+// ═══════════════════════════════════════════════
+const PRI_BADGE={high:'b-r',med:'b-y',low:'b-g'};
+
+function addTask(type){
+  const inp=document.getElementById('new-'+type);
+  const pri=document.getElementById(type+'-pri');
+  const text=inp.value.trim(); if(!text) return;
+  const arr=type==='work'?workTasks:personalTasks;
+  arr.unshift({id:Date.now(),text,priority:pri.value,done:false});
+  S.set(type==='work'?'wt':'pt',arr);
+  inp.value=''; renderTasks(type); renderDashboard();
+  toast('Task added');
+}
+
+function toggleTask(type,id){
+  const arr=type==='work'?workTasks:personalTasks;
+  const t=arr.find(t=>t.id===id); if(t) t.done=!t.done;
+  S.set(type==='work'?'wt':'pt',arr); renderTasks(type); renderDashboard();
+}
+
+function delTask(type,id){
+  if(type==='work') workTasks=workTasks.filter(t=>t.id!==id);
+  else personalTasks=personalTasks.filter(t=>t.id!==id);
+  S.set(type==='work'?'wt':'pt',type==='work'?workTasks:personalTasks);
+  renderTasks(type); renderDashboard();
+}
+
+function renderTasks(type){
+  const el=document.getElementById(type+'-list'); if(!el) return;
+  const arr=type==='work'?workTasks:personalTasks;
+  if(!arr.length){el.innerHTML='<div class="empty">No tasks yet.</div>';return;}
+  el.innerHTML=arr.map(t=>`
+    <div class="check-item${t.done?' done':''}">
+      <input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${type}',${t.id})">
+      <span class="cl" onclick="toggleTask('${type}',${t.id})">${t.text} <span class="badge ${PRI_BADGE[t.priority]||'b-g'}">${t.priority.toUpperCase()}</span></span>
+      <button class="rm-btn" onclick="delTask('${type}',${t.id})">×</button>
+    </div>`).join('');
+}
+
+function quickTask(){
+  const inp=document.getElementById('q-task'); const text=inp.value.trim(); if(!text) return;
+  workTasks.unshift({id:Date.now(),text,priority:'med',done:false});
+  S.set('wt',workTasks); inp.value=''; renderDashboard(); toast('Task added');
+}
+
+// ═══════════════════════════════════════════════
+// ROUTINE
+// ═══════════════════════════════════════════════
+function toggleRoutine(cb){
+  const row=cb.closest('.check-item');
+  row.classList.toggle('done',cb.checked);
+  const state=S.get('routine',{});
+  state[cb.id]=cb.checked; S.set('routine',state);
+  renderDashboard();
+}
+function resetRoutine(){
+  S.set('routine',{});
+  document.querySelectorAll('#routine-wrap input[type=checkbox]').forEach(cb=>{
+    cb.checked=false; cb.closest('.check-item').classList.remove('done');
+  });
+  renderDashboard();
+}
+function loadRoutine(){
+  const state=S.get('routine',{});
+  Object.entries(state).forEach(([id,val])=>{
+    const cb=document.getElementById(id); if(!cb) return;
+    cb.checked=val; cb.closest('.check-item').classList.toggle('done',val);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// REMINDERS
+// ═══════════════════════════════════════════════
+const CAT_COL={work:'var(--accent)',personal:'var(--sand)',urgent:'var(--danger)',appointment:'var(--camo-l)'};
+const CAT_B  ={work:'b-g',personal:'b-s',urgent:'b-r',appointment:'b-y'};
+
+function addReminder(){
+  const title=document.getElementById('rem-title').value.trim();
+  const date=document.getElementById('rem-date').value;
+  if(!title||!date){toast('Title and date required');return;}
+  reminders.push({id:Date.now(),title,date,cat:document.getElementById('rem-cat').value,notes:document.getElementById('rem-notes').value.trim()});
+  reminders.sort((a,b)=>a.date.localeCompare(b.date));
+  S.set('rem',reminders);
+  document.getElementById('rem-title').value='';
+  document.getElementById('rem-date').value='';
+  document.getElementById('rem-notes').value='';
+  renderReminders(); renderDashboard(); toast('Reminder set');
+}
+
+function delReminder(id){
+  reminders=reminders.filter(r=>r.id!==id);
+  S.set('rem',reminders); renderReminders(); renderDashboard();
+}
+
+function renderReminders(){
+  const el=document.getElementById('rem-list'); if(!el) return;
+  if(!reminders.length){el.innerHTML='<div class="empty">No reminders set.</div>';return;}
+  const today=todayStr();
+  el.innerHTML=reminders.map(r=>{
+    const past=r.date<today;
+    const isToday=r.date===today;
+    return `<div class="list-item" style="${past?'opacity:.5':''}">
+      <div class="li-dot" style="background:${CAT_COL[r.cat]||'var(--accent)'}"></div>
+      <div class="li-body">
+        <div class="li-title">${r.title} ${isToday?'<span class="badge b-red pulse">TODAY</span>':''}</div>
+        <div class="li-meta">${r.date} · <span class="badge ${CAT_B[r.cat]||'b-g'}">${r.cat.toUpperCase()}</span>${r.notes?' · '+r.notes:''}</div>
+      </div>
+      <button class="rm-btn" onclick="delReminder(${r.id})">×</button>
+    </div>`;
+  }).join('');
+}
+
+function quickRem(){
+  const inp=document.getElementById('q-rem'); const text=inp.value.trim(); if(!text) return;
+  reminders.push({id:Date.now(),title:text,date:todayStr(),cat:'personal',notes:''});
+  reminders.sort((a,b)=>a.date.localeCompare(b.date));
+  S.set('rem',reminders); inp.value=''; renderDashboard(); toast('Reminder added for today');
+}
+
+// ═══════════════════════════════════════════════
+// EVENTS / SCHEDULE
+// ═══════════════════════════════════════════════
+function addEvent(){
+  const title=document.getElementById('ev-title').value.trim();
+  const date=document.getElementById('ev-date').value;
+  if(!title||!date){toast('Title and date required');return;}
+  events.push({id:Date.now(),title,date,time:document.getElementById('ev-time').value,type:document.getElementById('ev-type').value});
+  events.sort((a,b)=>a.date.localeCompare(b.date));
+  S.set('ev',events);
+  document.getElementById('ev-title').value='';
+  document.getElementById('ev-date').value='';
+  document.getElementById('ev-time').value='';
+  renderWeek(); renderEvents(); toast('Event added');
+}
+
+function delEvent(id){
+  events=events.filter(e=>e.id!==id); S.set('ev',events); renderWeek(); renderEvents();
+}
+
+function renderWeek(){
+  const grid=document.getElementById('week-grid'); if(!grid) return;
+  const today=new Date();
+  const dow=today.getDay();
+  const mon=new Date(today); mon.setDate(today.getDate()-(dow===0?6:dow-1));
+  const dayNames=['MON','TUE','WED','THU','FRI','SAT','SUN'];
+  grid.innerHTML='';
+  for(let i=0;i<7;i++){
+    const d=new Date(mon); d.setDate(mon.getDate()+i);
+    const ds=d.toISOString().split('T')[0];
+    const isToday=ds===todayStr();
+    const dayEvs=events.filter(e=>e.date===ds);
+    const dayRems=reminders.filter(r=>r.date===ds);
+    const cell=document.createElement('div');
+    cell.className='day-cell'+(isToday?' today':'');
+    cell.innerHTML=`<div class="day-lbl">${dayNames[i]}</div><div class="day-num">${d.getDate()}</div>`+
+      dayEvs.map(e=>`<div class="day-ev${e.type==='personal'?' p-ev':''}" title="${e.title}">${e.time?e.time.slice(0,5)+' ':''}${e.title.substring(0,13)}${e.title.length>13?'…':''}</div>`).join('')+
+      dayRems.map(r=>`<div class="day-ev p-ev" title="${r.title}">🔔${r.title.substring(0,10)}</div>`).join('');
+    grid.appendChild(cell);
+  }
+}
+
+function renderEvents(){
+  const el=document.getElementById('ev-list'); if(!el) return;
+  if(!events.length){el.innerHTML='<div class="empty">No events added.</div>';return;}
+  el.innerHTML=events.map(e=>`
+    <div class="list-item">
+      <div class="li-dot" style="background:${e.type==='work'?'var(--accent)':'var(--sand)'}"></div>
+      <div class="li-body">
+        <div class="li-title">${e.title}</div>
+        <div class="li-meta">${e.date}${e.time?' · '+e.time:''} · <span class="badge ${e.type==='work'?'b-g':'b-s'}">${e.type.toUpperCase()}</span></div>
+      </div>
+      <button class="rm-btn" onclick="delEvent(${e.id})">×</button>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════
+// COMMS
+// ═══════════════════════════════════════════════
+function addComms(){
+  const msg=document.getElementById('c-msg').value.trim(); if(!msg) return;
+  const now=new Date();
+  const time=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  commsLog.unshift({id:Date.now(),from:document.getElementById('c-from').value.trim(),msg,type:document.getElementById('c-type').value,time,date:now.toLocaleDateString('en-ZA')});
+  S.set('cl',commsLog);
+  document.getElementById('c-from').value='';
+  document.getElementById('c-msg').value='';
+  renderComms(); renderDashboard(); toast('Comms logged');
+}
+
+function delComms(id){
+  commsLog=commsLog.filter(c=>c.id!==id); S.set('cl',commsLog); renderComms(); renderDashboard();
+}
+
+function clearComms(){
+  if(confirm('Clear all comms log entries?')){commsLog=[];S.set('cl',commsLog);renderComms();renderDashboard();}
+}
+
+function renderComms(){
+  const el=document.getElementById('c-list'); if(!el) return;
+  if(!commsLog.length){el.innerHTML='<div class="empty">No communications logged.</div>';return;}
+  el.innerHTML=commsLog.map(c=>`
+    <div class="log-item">
+      <div><div class="log-time">${c.time}</div><div class="log-date">${c.date}</div></div>
+      <div>
+        <div style="font-size:15px;line-height:1.4;">${c.msg}</div>
+        <div style="font-size:11px;color:var(--text-d);margin-top:3px;">${c.from?c.from+' · ':''}${c.type}</div>
+      </div>
+      <button class="rm-btn" onclick="delComms(${c.id})">×</button>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════
+// EOD REPORT
+// ═══════════════════════════════════════════════
+function genEOD(){
+  const name=document.getElementById('eod-name').value||'Philip';
+  const sites=[];
+  if(document.getElementById('es1').checked) sites.push('Soft Ice Catering');
+  if(document.getElementById('es2').checked) sites.push('APS Warehouse');
+  if(document.getElementById('es3').checked) sites.push('Unit 13 Warehouse');
+  const start=document.getElementById('eod-start').value;
+  const end=document.getElementById('eod-end').value;
+  const inc=document.getElementById('eod-inc').value.trim();
+  const acc=document.getElementById('eod-acc').value.trim();
+  const xn=document.getElementById('eod-xnotes').value.trim();
+  const sec=document.getElementById('eod-sec').value;
+  const now=new Date();
+  const ds=now.toLocaleDateString('en-ZA',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  let msg=`🛡️ *EOD REPORT*\n━━━━━━━━━━━━━━━━━━\n`;
+  msg+=`👤 Officer: *${name}*\n📅 Date: ${ds}\n`;
+  if(start||end) msg+=`🕐 Shift: ${start||'—'} – ${end||'—'}\n`;
+  msg+=`\n`;
+  if(sites.length) msg+=`📍 *Sites Covered:*\n${sites.map(s=>'  • '+s).join('\n')}\n\n`;
+  msg+=`🔐 Security Status: ${sec}\n\n`;
+  msg+=inc?`⚠️ *Incidents / Issues:*\n${inc}\n\n`:`✅ *Incidents:* None to report\n\n`;
+  if(acc) msg+=`🚪 *Access / Visitors:*\n${acc}\n\n`;
+  if(xn)  msg+=`📋 *Additional Notes:*\n${xn}\n\n`;
+  msg+=`━━━━━━━━━━━━━━━━━━\n_Submitted via Command Centre_`;
+  document.getElementById('eod-preview').textContent=msg;
+  // auto tick EOD routine
+  const r4=document.getElementById('r4');
+  if(r4&&!r4.checked){r4.checked=true;toggleRoutine(r4);}
+  toast('Report generated');
+}
+
+function copyEOD(){
+  const text=document.getElementById('eod-preview').textContent;
+  if(text.includes('will appear here')){toast('Generate report first');return;}
+  navigator.clipboard.writeText(text).then(()=>toast('Copied to clipboard!')).catch(()=>{
+    // fallback
+    const ta=document.createElement('textarea');
+    ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
+    toast('Copied!');
+  });
+}
+
+function shareEOD(){
+  const text=document.getElementById('eod-preview').textContent;
+  if(text.includes('will appear here')){toast('Generate report first');return;}
+  // WhatsApp share — works on mobile and desktop
+  const url='https://wa.me/?text='+encodeURIComponent(text);
+  window.open(url,'_blank');
+}
+
+// ═══════════════════════════════════════════════
+// NOTES
+// ═══════════════════════════════════════════════
+function addNote(){
+  const title=document.getElementById('n-title').value.trim();
+  const content=document.getElementById('n-content').value.trim();
+  if(!title&&!content){toast('Add a title or content');return;}
+  notes.unshift({id:Date.now(),title:title||'Untitled',content,tag:document.getElementById('n-tag').value,created:new Date().toLocaleDateString('en-ZA')});
+  S.set('notes',notes);
+  document.getElementById('n-title').value='';
+  document.getElementById('n-content').value='';
+  renderNotes(); renderDashboard(); toast('Note saved');
+}
+
+function delNote(id){
+  notes=notes.filter(n=>n.id!==id); S.set('notes',notes); renderNotes(); renderDashboard();
+}
+
+function renderNotes(){
+  const el=document.getElementById('n-list'); if(!el) return;
+  if(!notes.length){el.innerHTML='<div class="empty">No notes saved.</div>';return;}
+  el.innerHTML=notes.map(n=>`
+    <div class="list-item" style="display:block;padding:12px 10px;">
+      <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:6px;">
+        <strong style="font-size:15px;">${n.title} <span class="badge ${CAT_B[n.tag]||'b-g'}">${n.tag.toUpperCase()}</span></strong>
+        <button class="rm-btn" onclick="delNote(${n.id})">×</button>
+      </div>
+      <div style="font-size:14px;color:var(--text-s);line-height:1.6;">${n.content.replace(/\n/g,'<br>')}</div>
+      <div style="font-size:10px;color:var(--text-d);margin-top:6px;font-family:'Share Tech Mono';">${n.created}</div>
+    </div>`).join('');
+}
+
+function quickNote(){
+  const inp=document.getElementById('q-note'); const text=inp.value.trim(); if(!text) return;
+  notes.unshift({id:Date.now(),title:'Quick Note',content:text,tag:'personal',created:new Date().toLocaleDateString('en-ZA')});
+  S.set('notes',notes); inp.value=''; renderDashboard(); toast('Note saved');
+}
+
+// ═══════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════
+function todayStr(){return new Date().toISOString().split('T')[0];}
+
+function renderDashboard(){
+  const today=todayStr();
+  const total=workTasks.length+personalTasks.length;
+  const done=workTasks.filter(t=>t.done).length+personalTasks.filter(t=>t.done).length;
+  const routineState=S.get('routine',{});
+  const routineDone=Object.values(routineState).filter(Boolean).length;
+  const todayRems=reminders.filter(r=>r.date===today).length;
+
+  setText('d-tasks',done+'/'+total);
+  setText('d-routine',routineDone+'/5');
+  const remEl=document.getElementById('d-rems');
+  if(remEl){remEl.textContent=todayRems;remEl.style.color=todayRems>0?'var(--danger-l)':'var(--sand)';}
+  setText('d-comms',commsLog.length);
+  setText('d-notes',notes.length);
+
+  // upcoming
+  const upEl=document.getElementById('d-upcoming'); if(!upEl) return;
+  const in7=new Date(); in7.setDate(in7.getDate()+7);
+  const in7s=in7.toISOString().split('T')[0];
+  const upcoming=reminders.filter(r=>r.date>=today&&r.date<=in7s).slice(0,8);
+  if(!upcoming.length){upEl.innerHTML='<div class="empty">No reminders in the next 7 days.</div>';return;}
+  upEl.innerHTML=upcoming.map(r=>`
+    <div class="list-item">
+      <div class="li-dot" style="background:${CAT_COL[r.cat]||'var(--accent)'}"></div>
+      <div class="li-body">
+        <div class="li-title">${r.title}</div>
+        <div class="li-meta">${r.date} · <span class="badge ${CAT_B[r.cat]||'b-g'}">${r.cat.toUpperCase()}</span></div>
+      </div>
+    </div>`).join('');
+}
+
+function setText(id,val){const el=document.getElementById(id);if(el)el.textContent=val;}
+
+// ═══════════════════════════════════════════════
+// PWA INSTALL
+// ═══════════════════════════════════════════════
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); deferredPrompt=e;
+  const banner=document.getElementById('install-banner');
+  banner.style.display='flex';
+  document.getElementById('install-btn').addEventListener('click',()=>{
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(()=>{deferredPrompt=null;banner.style.display='none';});
+  });
+});
+window.addEventListener('appinstalled',()=>{
+  document.getElementById('install-banner').style.display='none';
+  toast('App installed successfully!');
+});
+
+// ═══════════════════════════════════════════════
+// SERVICE WORKER
+// ═══════════════════════════════════════════════
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js').then(()=>console.log('SW registered'));
+  });
+}
+
+// ═══════════════════════════════════════════════
+// ENTER KEY SUPPORT
+// ═══════════════════════════════════════════════
+function bindEnter(inputId, fn){
+  const el=document.getElementById(inputId);
+  if(el) el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fn();}});
+}
+bindEnter('q-task',quickTask);
+bindEnter('q-rem',quickRem);
+bindEnter('q-note',quickNote);
+bindEnter('new-work',()=>addTask('work'));
+bindEnter('new-personal',()=>addTask('personal'));
+bindEnter('rem-title',addReminder);
+bindEnter('ev-title',addEvent);
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+window.addEventListener('load',()=>{
+  loadRoutine();
+  renderDashboard();
+  renderTasks('work');
+  renderTasks('personal');
+  renderReminders();
+  renderWeek();
+  renderEvents();
+  renderComms();
+  renderNotes();
+});
+</script>
+</body>
+</html>

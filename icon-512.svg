@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#8a9e6a" rx="64"/>
+  <polygon points="256,40.96 471.04,138.24 471.04,373.76 256,471.04 40.96,373.76 40.96,138.24" 
+    fill="#6a8050" stroke="#c8d8a8" stroke-width="12"/>
+  <text x="256" y="348.16" text-anchor="middle" font-family="Arial,sans-serif" 
+    font-size="215.04" font-weight="700" fill="#e8f0d8" letter-spacing="-1">P</text>
+</svg>
