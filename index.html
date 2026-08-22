@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0a121a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SICE CMD">
+  <meta name="description" content="A private, offline-first security operations command centre.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>SICE Command Centre</title>
+  <style>
+    :root {
+      --bg: #081018;
+      --bg-deep: #050a0f;
+      --surface: rgba(15, 27, 38, .82);
+      --surface-2: rgba(20, 36, 49, .92);
+      --surface-3: rgba(28, 47, 62, .72);
+      --text: #e5eff5;
+      --text-soft: #a7bdc9;
+      --text-dim: #6f8998;
+      --line: rgba(157, 202, 225, .16);
+      --line-strong: rgba(110, 198, 239, .36);
+      --accent: #5cc8ff;
+      --accent-strong: #1fa8ee;
+      --accent-faint: rgba(92, 200, 255, .12);
+      --safe: #6bd49c;
+      --safe-faint: rgba(107, 212, 156, .12);
+      --warning: #efbd62;
+      --warning-faint: rgba(239, 189, 98, .13);
+      --danger: #ff7b72;
+      --danger-faint: rgba(255, 123, 114, .13);
+      --purple: #b59aff;
+      --radius: 10px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --ease-out: cubic-bezier(.23, 1, .32, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html { height: 100%; background: var(--bg-deep); }
+    body {
+      min-height: 100%; margin: 0; overflow: hidden;
+      color: var(--text); background: var(--bg); font-family: Rajdhani, system-ui, sans-serif;
+      letter-spacing: .015em;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; z-index: -2;
+      background:
+        radial-gradient(circle at 8% -8%, rgba(30, 141, 203, .24), transparent 32rem),
+        radial-gradient(circle at 92% 0%, rgba(56, 92, 132, .20), transparent 28rem),
+        linear-gradient(145deg, #0d1923 0%, #081018 52%, #070d13 100%);
+    }
+    body::after {
+      content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .26;
+      background-image: linear-gradient(rgba(170, 220, 255, .026) 1px, transparent 1px), linear-gradient(90deg, rgba(170, 220, 255, .026) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: linear-gradient(to bottom, black, transparent 85%);
+    }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .5; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .app-shell { height: 100dvh; display: flex; flex-direction: column; }
+    .topbar {
+      min-height: calc(76px + var(--safe-top)); padding: var(--safe-top) 22px 0;
+      display: flex; align-items: center; gap: 16px; flex-shrink: 0;
+      background: linear-gradient(90deg, rgba(7, 16, 24, .96), rgba(12, 29, 41, .95));
+      border-bottom: 1px solid var(--line-strong); box-shadow: 0 9px 28px rgba(0, 0, 0, .28); z-index: 20;
+    }
+    .brand-mark {
+      width: 41px; height: 41px; display: grid; place-items: center; flex-shrink: 0;
+      clip-path: polygon(25% 0, 75% 0, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0 75%, 0 25%);
+      background: linear-gradient(145deg, var(--accent), #2b7397); color: #05101a;
+      box-shadow: 0 0 0 1px rgba(180, 232, 255, .38), 0 0 25px rgba(73, 193, 255, .24);
+      font: 700 18px/1 "IBM Plex Mono", monospace;
+    }
+    .brand { min-width: 0; flex: 1; }
+    .brand h1 { margin: 0; font-size: 20px; line-height: 1; letter-spacing: .15em; font-weight: 700; }
+    .brand p { margin: 7px 0 0; color: var(--text-dim); font: 10px/1 "IBM Plex Mono", monospace; letter-spacing: .14em; text-transform: uppercase; }
+    .top-status { display: flex; align-items: center; gap: 8px; color: var(--safe); font: 10px "IBM Plex Mono", monospace; letter-spacing: .1em; text-transform: uppercase; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--safe); box-shadow: 0 0 12px currentColor; }
+    .clock { min-width: 132px; text-align: right; }
+    #live-time { color: var(--text); font: 600 20px/1 "IBM Plex Mono", monospace; letter-spacing: .03em; }
+    #live-date { margin-top: 6px; color: var(--text-dim); font: 9px/1 "IBM Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+
+    .nav-strip { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; padding: 0 16px; flex-shrink: 0; background: rgba(6, 14, 21, .76); border-bottom: 1px solid var(--line); }
+    .nav-strip::-webkit-scrollbar { display: none; }
+    .nav-btn {
+      position: relative; border: 0; border-bottom: 2px solid transparent; padding: 13px 15px 11px; background: transparent; color: var(--text-dim);
+      white-space: nowrap; text-transform: uppercase; letter-spacing: .1em; font-size: 12px; font-weight: 600; transition: color 160ms var(--ease-out), background 160ms var(--ease-out), border-color 160ms var(--ease-out);
+    }
+    .nav-btn:hover { color: var(--text); background: rgba(92, 200, 255, .055); }
+    .nav-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--accent-faint); }
+
+    .workspace { flex: 1; min-height: 0; overflow: auto; padding: 22px; scroll-behavior: smooth; }
+    .content { width: min(1440px, 100%); margin: 0 auto; }
+    .panel { display: none; animation: panel-in 200ms var(--ease-out); }
+    .panel.active { display: block; }
+    @keyframes panel-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin: 0 0 18px; }
+    .eyebrow { margin: 0 0 6px; color: var(--accent); font: 10px/1 "IBM Plex Mono", monospace; letter-spacing: .14em; text-transform: uppercase; }
+    .page-heading h2 { margin: 0; font-size: clamp(24px, 4vw, 32px); line-height: .95; letter-spacing: .05em; text-transform: uppercase; }
+    .page-heading p:not(.eyebrow) { margin: 8px 0 0; color: var(--text-soft); font-size: 15px; }
+    .heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-main { grid-template-columns: minmax(0, 1.45fr) minmax(320px, .85fr); }
+    .span-2 { grid-column: span 2; }
+
+    .card {
+      position: relative; min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius);
+      background: linear-gradient(145deg, rgba(25, 43, 57, .85), rgba(12, 23, 33, .87));
+      box-shadow: 0 16px 40px rgba(0, 0, 0, .13), inset 0 1px rgba(255, 255, 255, .025);
+    }
+    .card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 2px; border-radius: var(--radius) 0 0 var(--radius); background: var(--accent); opacity: .75; }
+    .card.safe::before { background: var(--safe); }
+    .card.warning::before { background: var(--warning); }
+    .card.danger::before { background: var(--danger); }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+    .card-title { margin: 0; color: var(--text); font-size: 15px; line-height: 1; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
+    .card-subtitle { margin: 5px 0 0; color: var(--text-dim); font: 10px/1.3 "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .06em; }
+    .card-action { border: 0; background: transparent; color: var(--accent); padding: 2px; font: 10px "IBM Plex Mono", monospace; letter-spacing: .07em; text-transform: uppercase; }
+    .card-action:hover { color: var(--text); }
+
+    .briefing { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 8px; background: linear-gradient(90deg, var(--accent-faint), rgba(92, 200, 255, .03)); }
+    .briefing-label { flex-shrink: 0; color: var(--accent); font: 600 10px "IBM Plex Mono", monospace; letter-spacing: .1em; text-transform: uppercase; }
+    #briefing-text { color: var(--text-soft); font-size: 14px; line-height: 1.35; }
+
+    .metric-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .metric { padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: rgba(5, 14, 22, .36); }
+    .metric-label { color: var(--text-dim); font: 10px "IBM Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+    .metric-value { margin-top: 9px; color: var(--text); font: 600 28px/.9 "IBM Plex Mono", monospace; letter-spacing: -.07em; }
+    .metric-value.safe { color: var(--safe); }.metric-value.warning { color: var(--warning); }.metric-value.danger { color: var(--danger); }
+
+    .site-row, .list-row, .routine-row { border-bottom: 1px solid var(--line); }
+    .site-row:last-child, .list-row:last-child, .routine-row:last-child { border-bottom: 0; }
+    .site-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 11px; padding: 12px 2px; }
+    .site-dot { width: 9px; height: 9px; border-radius: 50%; color: var(--safe); background: currentColor; box-shadow: 0 0 11px currentColor; }
+    .site-dot.active { color: var(--accent); }.site-dot.patrol { color: var(--warning); }.site-dot.alert { color: var(--danger); }
+    .site-name { margin: 0; font-size: 16px; line-height: 1; font-weight: 600; }
+    .site-meta { margin: 4px 0 0; color: var(--text-dim); font: 10px "IBM Plex Mono", monospace; letter-spacing: .04em; }
+
+    .button {
+      min-height: 36px; border: 1px solid transparent; border-radius: 6px; padding: 8px 12px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      color: var(--text); background: var(--surface-3); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; font-weight: 700; transition: transform 140ms var(--ease-out), border-color 140ms var(--ease-out), background 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+    .button:hover { border-color: var(--line-strong); background: rgba(53, 85, 105, .76); }
+    .button:active { transform: scale(.97); }
+    .button.primary { color: #04121b; border-color: rgba(132, 222, 255, .65); background: linear-gradient(135deg, var(--accent), #2c9dd0); }
+    .button.primary:hover { background: linear-gradient(135deg, #86dbff, var(--accent-strong)); }
+    .button.safe { color: #062015; border-color: rgba(155, 239, 193, .48); background: linear-gradient(135deg, var(--safe), #3eae76); }
+    .button.warning { color: #251b07; border-color: rgba(255, 221, 145, .42); background: linear-gradient(135deg, var(--warning), #ca9140); }
+    .button.danger { color: #fff1ee; border-color: rgba(255, 161, 153, .36); background: rgba(170, 60, 55, .68); }
+    .button.ghost { min-height: 30px; padding: 5px 7px; background: transparent; color: var(--text-dim); }
+    .button.ghost:hover { color: var(--danger); border-color: rgba(255, 123, 114, .4); background: var(--danger-faint); }
+    .button.full { width: 100%; }
+
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label, .field-label { display: block; margin-bottom: 6px; color: var(--text-dim); font: 10px "IBM Plex Mono", monospace; letter-spacing: .1em; text-transform: uppercase; }
+    input[type="text"], input[type="date"], input[type="time"], textarea, select {
+      width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; padding: 9px 11px; color: var(--text); background: rgba(4, 11, 17, .46); transition: border-color 140ms var(--ease-out), background 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
+    }
+    input::placeholder, textarea::placeholder { color: #698292; }
+    textarea { min-height: 88px; resize: vertical; line-height: 1.45; }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); background: rgba(6, 18, 27, .72); box-shadow: 0 0 0 3px var(--accent-faint); outline: 0; }
+    select { appearance: auto; }
+    .form-row { display: flex; gap: 8px; align-items: flex-end; }
+    .form-row > * { min-width: 0; flex: 1; }
+    .form-row .fit { flex: 0 0 auto; }
+    .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .compact-input { min-width: 105px; max-width: 140px; }
+
+    .filter-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: -3px 0 12px; }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 5px; }
+    .filter-btn { border: 1px solid var(--line); border-radius: 5px; padding: 5px 8px; color: var(--text-dim); background: transparent; text-transform: uppercase; font: 10px "IBM Plex Mono", monospace; letter-spacing: .06em; }
+    .filter-btn.active, .filter-btn:hover { color: var(--accent); border-color: var(--line-strong); background: var(--accent-faint); }
+    .count { color: var(--text-dim); font: 10px "IBM Plex Mono", monospace; }
+
+    .list-row { display: flex; align-items: flex-start; gap: 10px; padding: 12px 1px; }
+    .list-row.completed { opacity: .53; }
+    .list-row.completed .item-title { text-decoration: line-through; }
+    .item-check, .routine-check, .site-check { width: 18px; height: 18px; flex: 0 0 auto; margin: 1px 0 0; accent-color: var(--accent); }
+    .item-body { min-width: 0; flex: 1; }
+    .item-title { color: var(--text); font-size: 16px; line-height: 1.2; font-weight: 600; overflow-wrap: anywhere; }
+    .item-meta { margin-top: 5px; color: var(--text-dim); font: 10px/1.4 "IBM Plex Mono", monospace; overflow-wrap: anywhere; }
+    .item-detail { margin: 6px 0 0; color: var(--text-soft); font-size: 14px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .priority, .tag, .status-badge { display: inline-block; border: 1px solid currentColor; border-radius: 999px; padding: 2px 6px; font: 9px "IBM Plex Mono", monospace; letter-spacing: .06em; text-transform: uppercase; vertical-align: 1px; }
+    .priority.high, .tag.urgent, .status-badge.alert { color: var(--danger); background: var(--danger-faint); }
+    .priority.med, .tag.appointment, .status-badge.patrol { color: var(--warning); background: var(--warning-faint); }
+    .priority.low, .tag.work, .status-badge.secured { color: var(--safe); background: var(--safe-faint); }
+    .tag.personal { color: var(--purple); background: rgba(181, 154, 255, .12); }.tag.important { color: var(--danger); background: var(--danger-faint); }.tag.follow-up { color: var(--accent); background: var(--accent-faint); }
+    .status-badge.active { color: var(--accent); background: var(--accent-faint); }
+    .empty { padding: 22px 8px; color: var(--text-dim); text-align: center; font: 11px "IBM Plex Mono", monospace; letter-spacing: .04em; }
+
+    .routine-row { display: flex; align-items: center; gap: 10px; padding: 11px 1px; }
+    .routine-row.done { opacity: .55; }.routine-row.done span { text-decoration: line-through; }
+    .routine-row span { flex: 1; color: var(--text-soft); font-size: 15px; }
+    .progress-wrap { margin: 0 0 13px; }.progress-meta { display: flex; justify-content: space-between; margin-bottom: 6px; color: var(--text-dim); font: 10px "IBM Plex Mono", monospace; }
+    .progress-track { height: 6px; overflow: hidden; border-radius: 99px; background: rgba(2, 8, 12, .6); }.progress-bar { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--safe)); transition: width 200ms var(--ease-out); }
+
+    .queue-dot { width: 8px; height: 8px; margin-top: 6px; flex: 0 0 auto; border-radius: 50%; background: var(--accent); }.queue-dot.high { background: var(--danger); box-shadow: 0 0 10px var(--danger); }.queue-dot.med { background: var(--warning); }
+    .timeline-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: start; gap: 9px; padding: 10px 1px; border-bottom: 1px solid var(--line); }.timeline-row:last-child { border-bottom: 0; }
+    .timeline-type { color: var(--accent); font: 9px "IBM Plex Mono", monospace; letter-spacing: .05em; text-transform: uppercase; }.timeline-date { color: var(--text-dim); font: 9px "IBM Plex Mono", monospace; text-align: right; }
+
+    .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+    .day-card { min-width: 0; min-height: 132px; padding: 9px; border: 1px solid var(--line); border-radius: 7px; background: rgba(5, 13, 20, .33); }.day-card.today { border-color: var(--accent); background: var(--accent-faint); }
+    .day-label { color: var(--text-dim); font: 10px "IBM Plex Mono", monospace; letter-spacing: .05em; }.day-number { margin: 3px 0 8px; color: var(--text); font: 600 21px/.9 "IBM Plex Mono", monospace; }.day-card.today .day-number { color: var(--accent); }
+    .day-event { overflow: hidden; margin-bottom: 4px; border-left: 2px solid var(--accent); padding: 3px 4px; color: var(--text-soft); background: rgba(92, 200, 255, .08); font-size: 11px; line-height: 1.15; white-space: nowrap; text-overflow: ellipsis; }.day-event.personal { border-left-color: var(--purple); background: rgba(181, 154, 255, .08); }.day-event.reminder { border-left-color: var(--warning); background: var(--warning-faint); }
+
+    .report-preview { min-height: 370px; max-height: 540px; overflow: auto; border: 1px solid var(--line); border-radius: 7px; padding: 15px; color: #cae0eb; background: #061019; font: 12px/1.62 "IBM Plex Mono", monospace; white-space: pre-wrap; }
+    .report-preview.placeholder { color: var(--text-dim); }
+    .site-checks { display: flex; flex-wrap: wrap; gap: 9px 14px; }.site-check-label { display: flex; align-items: center; gap: 6px; color: var(--text-soft); font-size: 14px; }
+
+    .data-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 15px; }.data-stat { padding: 12px; border: 1px solid var(--line); border-radius: 7px; background: rgba(5, 14, 22, .34); }.data-stat b { display: block; color: var(--text); font: 600 19px "IBM Plex Mono", monospace; }.data-stat span { display: block; margin-top: 5px; color: var(--text-dim); font: 9px "IBM Plex Mono", monospace; letter-spacing: .06em; text-transform: uppercase; }
+    .notice { border: 1px solid var(--line); border-radius: 7px; padding: 11px 12px; color: var(--text-soft); background: rgba(92, 200, 255, .055); font-size: 14px; line-height: 1.4; }.notice strong { color: var(--accent); }
+    .danger-zone { border-color: rgba(255, 123, 114, .38); background: linear-gradient(145deg, rgba(82, 32, 33, .35), rgba(20, 14, 18, .6)); }.danger-zone::before { background: var(--danger); }
+
+    .toast { position: fixed; left: 50%; bottom: calc(22px + var(--safe-bottom)); z-index: 80; max-width: min(420px, calc(100vw - 32px)); transform: translate(-50%, 16px); pointer-events: none; opacity: 0; padding: 11px 15px; border: 1px solid var(--line-strong); border-radius: 7px; color: var(--text); background: rgba(10, 26, 37, .96); box-shadow: 0 15px 32px rgba(0, 0, 0, .32); font: 11px "IBM Plex Mono", monospace; transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }.toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .install-banner { display: none; align-items: center; gap: 12px; padding: 10px 18px; border-bottom: 1px solid var(--line-strong); color: var(--text-soft); background: rgba(15, 43, 60, .96); font-size: 14px; }.install-banner.show { display: flex; }.install-banner p { flex: 1; margin: 0; }
+    .mobile-nav { display: none; }
+
+    @media (max-width: 1080px) { .metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }.grid-main { grid-template-columns: 1fr; }.week-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 780px) {
+      .topbar { min-height: calc(68px + var(--safe-top)); padding-right: 14px; padding-left: 14px; gap: 10px; }.brand-mark { width: 35px; height: 35px; font-size: 15px; }.brand h1 { font-size: 16px; }.brand p { font-size: 8px; letter-spacing: .08em; }.clock { min-width: auto; }.top-status, #live-date { display: none; } #live-time { font-size: 15px; }
+      .nav-strip { display: none; }.workspace { padding: 15px 13px calc(74px + var(--safe-bottom)); }.page-heading { align-items: flex-start; margin-bottom: 15px; }.page-heading h2 { font-size: 25px; }.heading-actions { justify-content: flex-start; }.grid-2, .grid-3 { grid-template-columns: 1fr; }.span-2 { grid-column: auto; }.metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.metric-grid .metric:last-child { grid-column: span 2; }.week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.day-card { min-height: 118px; }.mobile-nav { display: flex; position: fixed; right: 0; bottom: 0; left: 0; z-index: 30; min-height: calc(58px + var(--safe-bottom)); padding-bottom: var(--safe-bottom); background: rgba(6, 14, 21, .97); border-top: 1px solid var(--line-strong); backdrop-filter: blur(16px); }.mobile-nav button { flex: 1; min-width: 0; border: 0; border-top: 2px solid transparent; padding: 7px 3px 5px; color: var(--text-dim); background: transparent; font-size: 9px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }.mobile-nav .nav-symbol { display: block; margin-bottom: 2px; color: currentColor; font: 16px/1 "IBM Plex Mono", monospace; }.mobile-nav button.active { color: var(--accent); border-top-color: var(--accent); background: var(--accent-faint); }.install-banner { padding: 9px 12px; font-size: 12px; }.form-row { flex-wrap: wrap; }.form-row > input:first-child { flex-basis: min(100%, 240px); }.input-grid { grid-template-columns: 1fr; }.data-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 420px) { .card { padding: 15px; }.metric { padding: 12px; }.metric-value { font-size: 24px; }.heading-actions .button { padding: 7px 9px; font-size: 10px; }.site-row { grid-template-columns: 10px minmax(0, 1fr); }.site-row select { grid-column: 2; width: 100%; }.data-grid { grid-template-columns: 1fr; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="install-banner" id="install-banner" aria-live="polite">
+      <p><strong>Install Command Centre</strong> for faster, offline access on this device.</p>
+      <button class="button primary" id="install-btn" type="button">Install</button>
+      <button class="button ghost" type="button" aria-label="Dismiss installation prompt" onclick="dismissInstall()">Close</button>
+    </div>
+
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true">S</div>
+      <div class="brand">
+        <h1>SICE Command Centre</h1>
+        <p>Security Operations Console · Philip</p>
+      </div>
+      <div class="top-status"><span class="live-dot"></span>Local secure</div>
+      <div class="clock" aria-label="Local time"><div id="live-time">00:00</div><div id="live-date">Loading date</div></div>
+    </header>
+
+    <nav class="nav-strip" aria-label="Primary navigation">
+      <button class="nav-btn active" data-tab="overview" type="button">Overview</button>
+      <button class="nav-btn" data-tab="tasks" type="button">Tasks</button>
+      <button class="nav-btn" data-tab="schedule" type="button">Schedule</button>
+      <button class="nav-btn" data-tab="reminders" type="button">Reminders</button>
+      <button class="nav-btn" data-tab="comms" type="button">Comms Log</button>
+      <button class="nav-btn" data-tab="eod" type="button">EOD Report</button>
+      <button class="nav-btn" data-tab="notes" type="button">Notes</button>
+      <button class="nav-btn" data-tab="data" type="button">Data & Backup</button>
+    </nav>
+
+    <main class="workspace" id="scroll-area">
+      <div class="content">
+        <section class="panel active" id="tab-overview">
+          <div class="page-heading">
+            <div><p class="eyebrow">Operations snapshot</p><h2>Control room</h2><p id="overview-date">Current operating picture.</p></div>
+            <div class="heading-actions"><button class="button" type="button" onclick="switchTab('comms')">Log comms</button><button class="button primary" type="button" onclick="switchTab('eod')">Build EOD</button></div>
+          </div>
+          <div class="briefing"><span class="briefing-label">Brief</span><span id="briefing-text">Loading operational status…</span></div>
+          <div class="metric-grid" aria-label="Operational metrics">
+            <div class="metric"><div class="metric-label">Open tasks</div><div class="metric-value" id="m-open-tasks">0</div></div>
+            <div class="metric"><div class="metric-label">High priority</div><div class="metric-value danger" id="m-high-tasks">0</div></div>
+            <div class="metric"><div class="metric-label">Routine</div><div class="metric-value safe" id="m-routine">0/5</div></div>
+            <div class="metric"><div class="metric-label">Due today</div><div class="metric-value warning" id="m-due-today">0</div></div>
+            <div class="metric"><div class="metric-label">Comms today</div><div class="metric-value" id="m-comms-today">0</div></div>
+          </div>
+          <div class="grid grid-main">
+            <div class="grid">
+              <article class="card"><div class="card-head"><div><h3 class="card-title">Priority queue</h3><p class="card-subtitle">Open actions requiring attention</p></div><button class="card-action" type="button" onclick="switchTab('tasks')">View tasks</button></div><div id="priority-queue"></div></article>
+              <article class="card"><div class="card-head"><div><h3 class="card-title">Upcoming activity</h3><p class="card-subtitle">Events and open reminders · next 7 days</p></div><button class="card-action" type="button" onclick="switchTab('schedule')">Schedule</button></div><div id="upcoming-list"></div></article>
+            </div>
+            <div class="grid">
+              <article class="card safe"><div class="card-head"><div><h3 class="card-title">Site posture</h3><p class="card-subtitle">Live status maintained locally</p></div></div><div id="site-status-list"></div></article>
+              <article class="card"><div class="card-head"><div><h3 class="card-title">Quick capture</h3><p class="card-subtitle">Add it before it gets missed</p></div></div><div class="field"><label for="quick-text">Entry</label><input id="quick-text" type="text" maxlength="500" placeholder="Task, reminder or note…"></div><div class="form-row"><select id="quick-priority" class="compact-input" aria-label="Task priority"><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select><button class="button primary" type="button" onclick="quickCapture('task')">Add task</button><button class="button" type="button" onclick="quickCapture('reminder')">Remind today</button><button class="button" type="button" onclick="quickCapture('note')">Save note</button></div></article>
+              <article class="card"><div class="card-head"><div><h3 class="card-title">Daily routine</h3><p class="card-subtitle" id="routine-caption">Today’s close-out checks</p></div><button class="card-action" type="button" onclick="switchTab('tasks')">Open</button></div><div class="progress-wrap"><div class="progress-meta"><span id="routine-progress-label">0 of 5 complete</span><span id="routine-progress-pct">0%</span></div><div class="progress-track"><div class="progress-bar" id="routine-progress-bar"></div></div></div><div id="dashboard-routine"></div></article>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="tab-tasks">
+          <div class="page-heading"><div><p class="eyebrow">Action management</p><h2>Tasks & routine</h2><p>Prioritise, execute, and close out operational actions.</p></div></div>
+          <div class="grid grid-2">
+            <article class="card"><div class="card-head"><div><h3 class="card-title">Work tasks</h3><p class="card-subtitle" id="work-count">0 items</p></div><button class="card-action" type="button" onclick="clearCompleted('work')">Clear completed</button></div><div class="filter-row"><div class="filter-group" id="work-filter"><button class="filter-btn active" type="button" data-filter="all" onclick="setTaskFilter('work','all')">All</button><button class="filter-btn" type="button" data-filter="open" onclick="setTaskFilter('work','open')">Open</button><button class="filter-btn" type="button" data-filter="done" onclick="setTaskFilter('work','done')">Done</button></div></div><div id="work-list"></div><div class="form-row" style="margin-top:14px"><input id="new-work" type="text" maxlength="500" placeholder="New work task…"><select id="work-priority" class="compact-input" aria-label="Work task priority"><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select><button class="button primary fit" type="button" onclick="addTask('work')">Add</button></div></article>
+            <article class="card"><div class="card-head"><div><h3 class="card-title">Personal tasks</h3><p class="card-subtitle" id="personal-count">0 items</p></div><button class="card-action" type="button" onclick="clearCompleted('personal')">Clear completed</button></div><div class="filter-row"><div class="filter-group" id="personal-filter"><button class="filter-btn active" type="button" data-filter="all" onclick="setTaskFilter('personal','all')">All</button><button class="filter-btn" type="button" data-filter="open" onclick="setTaskFilter('personal','open')">Open</button><button class="filter-btn" type="button" data-filter="done" onclick="setTaskFilter('personal','done')">Done</button></div></div><div id="personal-list"></div><div class="form-row" style="margin-top:14px"><input id="new-personal" type="text" maxlength="500" placeholder="New personal task…"><select id="personal-priority" class="compact-input" aria-label="Personal task priority"><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select><button class="button fit" type="button" onclick="addTask('personal')">Add</button></div></article>
+            <article class="card span-2 safe"><div class="card-head"><div><h3 class="card-title">Daily routine</h3><p class="card-subtitle">A fresh checklist begins automatically on each new local day.</p></div><button class="button ghost" type="button" onclick="resetRoutine()">Reset today</button></div><div class="progress-wrap"><div class="progress-meta"><span id="routine-progress-label-full">0 of 5 complete</span><span id="routine-progress-pct-full">0%</span></div><div class="progress-track"><div class="progress-bar" id="routine-progress-bar-full"></div></div></div><div id="routine-list"></div></article>
+          </div>
+        </section>
+
+        <section class="panel" id="tab-schedule">
+          <div class="page-heading"><div><p class="eyebrow">Planning horizon</p><h2>Schedule</h2><p>Events and reminders presented against the current operational week.</p></div></div>
+          <article class="card"><div class="card-head"><div><h3 class="card-title">Week at a glance</h3><p class="card-subtitle">Events and active reminders</p></div></div><div class="week-grid" id="week-grid"></div></article>
+          <div class="grid grid-2" style="margin-top:16px">
+            <article class="card"><div class="card-head"><div><h3 class="card-title">Add event</h3><p class="card-subtitle">Place a commitment on the calendar</p></div></div><div class="field"><label for="event-title">Title</label><input id="event-title" type="text" maxlength="500" placeholder="Site inspection, client meeting…"></div><div class="input-grid"><div class="field"><label for="event-date">Date</label><input id="event-date" type="date"></div><div class="field"><label for="event-time">Time (optional)</label><input id="event-time" type="time"></div></div><div class="field"><label for="event-type">Type</label><select id="event-type"><option value="work">Work</option><option value="personal">Personal</option></select></div><button class="button primary full" type="button" onclick="addEvent()">Add event</button></article>
+            <article class="card"><div class="card-head"><div><h3 class="card-title">Scheduled events</h3><p class="card-subtitle" id="event-count">No events</p></div></div><div id="event-list"></div></article>
+          </div>
+        </section>
+
+        <section class="panel" id="tab-reminders">
+          <div class="page-heading"><div><p class="eyebrow">Time-sensitive actions</p><h2>Reminders</h2><p>Track items that need attention without relying on memory.</p></div></div>
+          <div class="grid grid-2">
+            <article class="card warning"><div class="card-head"><div><h3 class="card-title">Create reminder</h3><p class="card-subtitle">Active reminders remain visible until closed</p></div></div><div class="field"><label for="reminder-title">What needs attention?</label><input id="reminder-title" type="text" maxlength="500" placeholder="PSIRA renewal, client follow-up…"></div><div class="input-grid"><div class="field"><label for="reminder-date">Date</label><input id="reminder-date" type="date"></div><div class="field"><label for="reminder-category">Category</label><select id="reminder-category"><option value="work">Work</option><option value="personal">Personal</option><option value="urgent">Urgent</option><option value="appointment">Appointment</option></select></div></div><div class="field"><label for="reminder-notes">Context (optional)</label><textarea id="reminder-notes" maxlength="3000" placeholder="Reference, contact, or instruction…"></textarea></div><button class="button warning full" type="button" onclick="addReminder()">Set reminder</button></article>
+            <article class="card"><div class="card-head"><div><h3 class="card-title">Reminder register</h3><p class="card-subtitle" id="reminder-count">No reminders</p></div><button class="card-action" type="button" onclick="clearCompletedReminders()">Clear completed</button></div><div id="reminder-list"></div></article>
+          </div>
+        </section>
+
+        <section class="panel" id="tab-comms">
+          <div class="page-heading"><div><p class="eyebrow">Record of communication</p><h2>Comms log</h2><p>Capture key communications, channels, and directions in one place.</p></div></div>
+          <div class="grid grid-2">
+            <article class="card"><div class="card-head"><div><h3 class="card-title">Log communication</h3><p class="card-subtitle">Timestamped automatically in local time</p></div></div><div class="field"><label for="comms-from">From / channel</label><input id="comms-from" type="text" maxlength="300" placeholder="Client, radio, manager…"></div><div class="field"><label for="comms-message">Message / summary</label><textarea id="comms-message" maxlength="5000" placeholder="What was communicated, agreed, or requested…"></textarea></div><div class="field"><label for="comms-type">Type</label><select id="comms-type"><option>WhatsApp</option><option>Call</option><option>Radio</option><option>In person</option><option>Email</option></select></div><button class="button primary full" type="button" onclick="addComms()">Log entry</button></article>
+            <article class="card"><div class="card-head"><div><h3 class="card-title">Communication history</h3><p class="card-subtitle" id="comms-count">No log entries</p></div><button class="button ghost" type="button" onclick="clearComms()">Clear log</button></div><div class="field"><label for="comms-search">Filter entries</label><input id="comms-search" type="text" maxlength="200" oninput="renderComms()" placeholder="Search message, channel, type…"></div><div id="comms-list"></div></article>
+          </div>
+        </section>
+
+        <section class="panel" id="tab-eod">
+          <div class="page-heading"><div><p class="eyebrow">Structured handover</p><h2>EOD report</h2><p>Build a concise operational report, then copy or share it securely.</p></div></div>
+          <div class="grid grid-2">
+            <article class="card"><div class="card-head"><div><h3 class="card-title">Report builder</h3><p class="card-subtitle">Draft fields save automatically on this device</p></div></div><div class="field"><label for="eod-name">Officer name</label><input id="eod-name" data-eod type="text" maxlength="200" value="Philip"></div><div class="field"><span class="field-label">Sites covered</span><div class="site-checks"><label class="site-check-label"><input class="site-check" data-eod id="eod-site-1" type="checkbox">Soft Ice Catering</label><label class="site-check-label"><input class="site-check" data-eod id="eod-site-2" type="checkbox">APS Warehouse</label><label class="site-check-label"><input class="site-check" data-eod id="eod-site-3" type="checkbox">Unit 13</label></div></div><div class="input-grid"><div class="field"><label for="eod-start">Shift start</label><input id="eod-start" data-eod type="time"></div><div class="field"><label for="eod-end">Shift end</label><input id="eod-end" data-eod type="time"></div></div><div class="field"><label for="eod-security">Security close</label><select id="eod-security" data-eod><option value="All sites secured and armed">All sites secured and armed</option><option value="Partial security close — see notes">Partial security close — see notes</option><option value="Unresolved security issue — see notes">Unresolved security issue — see notes</option></select></div><div class="field"><label for="eod-incidents">Incidents / issues</label><textarea id="eod-incidents" data-eod maxlength="5000" placeholder="Record incidents, concerns, or negative if none…"></textarea></div><div class="field"><label for="eod-access">Access / visitors / deliveries</label><textarea id="eod-access" data-eod maxlength="5000" placeholder="Record access, visitors, or deliveries…"></textarea></div><div class="field"><label for="eod-notes">Additional notes / handover</label><textarea id="eod-notes" data-eod maxlength="5000" placeholder="Follow-ups, condition of sites, or next-shift notes…"></textarea></div><button class="button primary full" type="button" onclick="generateEOD()">Generate report</button></article>
+            <article class="card safe"><div class="card-head"><div><h3 class="card-title">Message preview</h3><p class="card-subtitle">Ready for WhatsApp, email, or the official log</p></div></div><div id="eod-preview" class="report-preview placeholder">Your operational report will appear here when generated.</div><div class="form-row" style="margin-top:12px"><button class="button primary" type="button" onclick="copyEOD()">Copy report</button><button class="button" type="button" onclick="shareEOD()">Share report</button></div></article>
+          </div>
+        </section>
+
+        <section class="panel" id="tab-notes">
+          <div class="page-heading"><div><p class="eyebrow">Reference capture</p><h2>Notes</h2><p>Keep useful operational and personal reference material searchable.</p></div></div>
+          <div class="grid grid-2">
+            <article class="card"><div class="card-head"><div><h3 class="card-title">Save note</h3><p class="card-subtitle">Private notes stay in this browser’s local storage</p></div></div><div class="field"><label for="note-title">Title</label><input id="note-title" type="text" maxlength="300" placeholder="Short descriptive title…"></div><div class="field"><label for="note-content">Content</label><textarea id="note-content" maxlength="8000" style="min-height:150px" placeholder="Write the note, procedure, reference, or observation…"></textarea></div><div class="field"><label for="note-tag">Tag</label><select id="note-tag"><option value="work">Work</option><option value="personal">Personal</option><option value="important">Important</option><option value="follow-up">Follow-up</option></select></div><button class="button primary full" type="button" onclick="addNote()">Save note</button></article>
+            <article class="card"><div class="card-head"><div><h3 class="card-title">Saved notes</h3><p class="card-subtitle" id="note-count">No saved notes</p></div></div><div class="field"><label for="note-search">Search notes</label><input id="note-search" type="text" maxlength="200" oninput="renderNotes()" placeholder="Search title, content, or tag…"></div><div id="note-list"></div></article>
+          </div>
+        </section>
+
+        <section class="panel" id="tab-data">
+          <div class="page-heading"><div><p class="eyebrow">Resilience controls</p><h2>Data & backup</h2><p>Manage the local information held by this offline-first app.</p></div></div>
+          <div class="grid grid-2">
+            <article class="card safe"><div class="card-head"><div><h3 class="card-title">Local data status</h3><p class="card-subtitle">No account · no cloud sync · stored in this browser</p></div></div><div class="data-grid"><div class="data-stat"><b id="data-items">0</b><span>Stored records</span></div><div class="data-stat"><b id="data-size">0 KB</b><span>Estimated size</span></div><div class="data-stat"><b id="data-save">—</b><span>Last saved</span></div></div><div class="notice"><strong>Operational note:</strong> Export a backup before changing devices, clearing browser storage, or reinstalling the application.</div></article>
+            <article class="card"><div class="card-head"><div><h3 class="card-title">Backup & restore</h3><p class="card-subtitle">Portable JSON file, created locally</p></div></div><p class="notice" style="margin:0 0 12px">Backups contain your tasks, routine state, events, reminders, communications, notes, site posture, and EOD draft.</p><div class="form-row"><button class="button primary" type="button" onclick="exportData()">Export backup</button><button class="button" type="button" onclick="document.getElementById('import-file').click()">Restore backup</button><input id="import-file" type="file" accept="application/json,.json" style="display:none" onchange="importData(event)"></div></article>
+            <article class="card danger-zone span-2"><div class="card-head"><div><h3 class="card-title">Danger zone</h3><p class="card-subtitle">This action cannot be undone without an exported backup</p></div></div><p class="notice" style="margin:0 0 12px; border-color:rgba(255,123,114,.3); background:var(--danger-faint)">Clearing local data removes every record and draft in this Command Centre on the current device only.</p><button class="button danger" type="button" onclick="clearAllData()">Clear all local data</button></article>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <button class="active" data-tab="overview" type="button"><span class="nav-symbol">◎</span>Home</button>
+      <button data-tab="tasks" type="button"><span class="nav-symbol">✓</span>Tasks</button>
+      <button data-tab="schedule" type="button"><span class="nav-symbol">□</span>Plan</button>
+      <button data-tab="comms" type="button"><span class="nav-symbol">≡</span>Comms</button>
+      <button data-tab="eod" type="button"><span class="nav-symbol">↗</span>EOD</button>
+      <button data-tab="data" type="button"><span class="nav-symbol">•••</span>More</button>
+    </nav>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    'use strict';
+    const PREFIX = 'pcc2_';
+    const APP_VERSION = 2;
+    const SITE_DEFS = [
+      { id: 'site-1', name: 'Soft Ice Catering', detail: 'Main site' },
+      { id: 'site-2', name: 'APS Warehouse', detail: 'Warehouse A' },
+      { id: 'site-3', name: 'Unit 13', detail: 'Warehouse B' }
+    ];
+    const ROUTINE_ITEMS = [
+      { id: 'r1', text: 'Lock up all sites' },
+      { id: 'r2', text: 'Arm alarm systems' },
+      { id: 'r3', text: 'Complete perimeter patrol' },
+      { id: 'r4', text: 'Submit EOD report to boss' },
+      { id: 'r5', text: 'Update handover notes' }
+    ];
+    const priorityRank = { high: 0, med: 1, low: 2 };
+    let activeTaskFilter = { work: 'all', personal: 'all' };
+    let toastTimer = null;
+    let deferredInstallPrompt = null;
+    let lastSavedAt = null;
+
+    const S = {
+      get(key, fallback) {
+        try { const raw = localStorage.getItem(PREFIX + key); return raw ? JSON.parse(raw) : fallback; }
+        catch { return fallback; }
+      },
+      set(key, value) {
+        try { localStorage.setItem(PREFIX + key, JSON.stringify(value)); lastSavedAt = new Date(); return true; }
+        catch { toast('Unable to save: local browser storage is unavailable.'); return false; }
+      },
+      remove(key) { try { localStorage.removeItem(PREFIX + key); return true; } catch { return false; } }
+    };
+
+    function dateKey(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    function id(prefix) { return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`; }
+    function safeText(value, max = 5000) { return String(value ?? '').replace(/\r\n/g, '\n').trim().slice(0, max); }
+    function safeId(value, prefix, index) { const valueString = String(value ?? ''); return /^[a-z0-9_-]{2,80}$/i.test(valueString) ? valueString : `${prefix}-${index}-${Math.random().toString(36).slice(2, 7)}`; }
+    function esc(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
+    function dateValid(value) { return /^\d{4}-\d{2}-\d{2}$/.test(String(value ?? '')) ? value : ''; }
+    function timeValid(value) { return /^\d{2}:\d{2}$/.test(String(value ?? '')) ? value : ''; }
+    function formatDate(value, options = { day: '2-digit', month: 'short', year: 'numeric' }) {
+      if (!dateValid(value)) return 'No date';
+      const [y, m, d] = value.split('-').map(Number);
+      return new Intl.DateTimeFormat('en-ZA', options).format(new Date(y, m - 1, d, 12));
+    }
+    function isToday(value) { return value === dateKey(); }
+    function statusClass(status) { return String(status || 'SECURED').toLowerCase(); }
+    function normaliseTasks(raw, prefix) {
+      if (!Array.isArray(raw)) return [];
+      return raw.map((item, index) => ({ id: safeId(item?.id, prefix, index), text: safeText(item?.text, 500), priority: ['high', 'med', 'low'].includes(item?.priority) ? item.priority : 'med', done: Boolean(item?.done), created: item?.created || new Date().toISOString() })).filter(item => item.text);
+    }
+    function normaliseReminders(raw) {
+      if (!Array.isArray(raw)) return [];
+      return raw.map((item, index) => ({ id: safeId(item?.id, 'rem', index), title: safeText(item?.title, 500), date: dateValid(item?.date), cat: ['work', 'personal', 'urgent', 'appointment'].includes(item?.cat) ? item.cat : 'work', notes: safeText(item?.notes, 3000), done: Boolean(item?.done), created: item?.created || new Date().toISOString() })).filter(item => item.title && item.date);
+    }
+    function normaliseEvents(raw) {
+      if (!Array.isArray(raw)) return [];
+      return raw.map((item, index) => ({ id: safeId(item?.id, 'evt', index), title: safeText(item?.title, 500), date: dateValid(item?.date), time: timeValid(item?.time), type: item?.type === 'personal' ? 'personal' : 'work', created: item?.created || new Date().toISOString() })).filter(item => item.title && item.date);
+    }
+    function normaliseComms(raw) {
+      if (!Array.isArray(raw)) return [];
+      return raw.map((item, index) => ({ id: safeId(item?.id, 'comms', index), from: safeText(item?.from, 300), msg: safeText(item?.msg, 5000), type: safeText(item?.type || 'WhatsApp', 80), time: timeValid(item?.time) || '--:--', date: dateValid(item?.date) || dateKey(), created: item?.created || new Date().toISOString() })).filter(item => item.msg);
+    }
+    function normaliseNotes(raw) {
+      if (!Array.isArray(raw)) return [];
+      return raw.map((item, index) => ({ id: safeId(item?.id, 'note', index), title: safeText(item?.title || 'Untitled', 300), content: safeText(item?.content, 8000), tag: ['work', 'personal', 'important', 'follow-up'].includes(item?.tag) ? item.tag : 'work', created: item?.created || new Date().toISOString() })).filter(item => item.title || item.content);
+    }
+
+    let workTasks = normaliseTasks(S.get('wt', []), 'work');
+    let personalTasks = normaliseTasks(S.get('pt', []), 'personal');
+    let reminders = normaliseReminders(S.get('rem', []));
+    let events = normaliseEvents(S.get('ev', []));
+    let commsLog = normaliseComms(S.get('cl', []));
+    let notes = normaliseNotes(S.get('notes', []));
+    let sites = S.get('sites', {});
+    if (!sites || typeof sites !== 'object' || Array.isArray(sites)) sites = {};
+    SITE_DEFS.forEach(site => { if (!['SECURED', 'ACTIVE', 'PATROL', 'ALERT'].includes(sites[site.id])) sites[site.id] = 'SECURED'; });
+
+    function toast(message) {
+      const element = document.getElementById('toast');
+      element.textContent = message;
+      element.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => element.classList.remove('show'), 2600);
+    }
+    function tick() {
+      const now = new Date();
+      document.getElementById('live-time').textContent = now.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit', hour12: false });
+      document.getElementById('live-date').textContent = now.toLocaleDateString('en-ZA', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+      document.getElementById('overview-date').textContent = now.toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    function switchTab(tab) {
+      const target = document.getElementById(`tab-${tab}`);
+      if (!target) return;
+      document.querySelectorAll('.panel').forEach(panel => panel.classList.remove('active'));
+      document.querySelectorAll('.nav-btn, .mobile-nav button').forEach(button => button.classList.toggle('active', button.dataset.tab === tab));
+      target.classList.add('active');
+      document.getElementById('scroll-area').scrollTop = 0;
+      renderAll();
+    }
+    document.querySelectorAll('.nav-btn, .mobile-nav button').forEach(button => button.addEventListener('click', () => switchTab(button.dataset.tab)));
+
+    function persistTasks(type) { S.set(type === 'work' ? 'wt' : 'pt', type === 'work' ? workTasks : personalTasks); }
+    function getTasks(type) { return type === 'work' ? workTasks : personalTasks; }
+    function addTask(type, directText = null, directPriority = null) {
+      const input = document.getElementById(`new-${type}`);
+      const text = safeText(directText ?? input?.value, 500);
+      const priority = directPriority || document.getElementById(`${type}-priority`)?.value || 'med';
+      if (!text) { toast('Enter a task before adding it.'); return; }
+      const entry = { id: id(type), text, priority: ['high', 'med', 'low'].includes(priority) ? priority : 'med', done: false, created: new Date().toISOString() };
+      if (type === 'work') workTasks.unshift(entry); else personalTasks.unshift(entry);
+      persistTasks(type);
+      if (input) input.value = '';
+      renderAll(); toast('Task added to the register.');
+    }
+    function toggleTask(type, taskId) {
+      const list = getTasks(type); const task = list.find(item => item.id === taskId);
+      if (!task) return; task.done = !task.done; persistTasks(type); renderAll(); toast(task.done ? 'Task marked complete.' : 'Task re-opened.');
+    }
+    function deleteTask(type, taskId) {
+      if (type === 'work') workTasks = workTasks.filter(item => item.id !== taskId); else personalTasks = personalTasks.filter(item => item.id !== taskId);
+      persistTasks(type); renderAll(); toast('Task removed.');
+    }
+    function clearCompleted(type) {
+      const list = getTasks(type); const count = list.filter(item => item.done).length;
+      if (!count) { toast('There are no completed tasks to clear.'); return; }
+      if (!confirm(`Remove ${count} completed ${type} task${count === 1 ? '' : 's'}?`)) return;
+      if (type === 'work') workTasks = workTasks.filter(item => !item.done); else personalTasks = personalTasks.filter(item => !item.done);
+      persistTasks(type); renderAll(); toast('Completed tasks cleared.');
+    }
+    function setTaskFilter(type, filter) { activeTaskFilter[type] = filter; renderTasks(type); }
+    function renderTasks(type) {
+      const list = [...getTasks(type)].sort((a, b) => Number(a.done) - Number(b.done) || priorityRank[a.priority] - priorityRank[b.priority] || String(b.created).localeCompare(String(a.created)));
+      const filter = activeTaskFilter[type];
+      const visible = list.filter(task => filter === 'all' || (filter === 'open' ? !task.done : task.done));
+      const container = document.getElementById(`${type}-list`);
+      const label = document.getElementById(`${type}-count`);
+      if (label) label.textContent = `${list.filter(task => !task.done).length} open · ${list.length} total`;
+      document.querySelectorAll(`#${type}-filter .filter-btn`).forEach(button => button.classList.toggle('active', button.dataset.filter === filter));
+      if (!container) return;
+      if (!visible.length) { container.innerHTML = `<div class="empty">${filter === 'all' ? 'No tasks in this register.' : `No ${filter} tasks.`}</div>`; return; }
+      container.innerHTML = visible.map(task => `<div class="list-row ${task.done ? 'completed' : ''}"><input class="item-check" type="checkbox" aria-label="Toggle task completion" ${task.done ? 'checked' : ''} onchange="toggleTask('${type}','${esc(task.id)}')"><div class="item-body"><div class="item-title">${esc(task.text)} <span class="priority ${task.priority}">${task.priority}</span></div><div class="item-meta">${task.done ? 'Completed' : 'Open'} · added ${formatDate(String(task.created).slice(0, 10))}</div></div><button class="button ghost" type="button" aria-label="Delete task" onclick="deleteTask('${type}','${esc(task.id)}')">Remove</button></div>`).join('');
+    }
+
+    function getRoutine() {
+      const stored = S.get('routine', {});
+      if (stored && stored.date === dateKey() && stored.state && typeof stored.state === 'object') return stored;
+      return { date: dateKey(), state: {} };
+    }
+    function setRoutine(idValue, checked) { const routine = getRoutine(); routine.state[idValue] = Boolean(checked); S.set('routine', routine); renderAll(); }
+    function resetRoutine() { if (!confirm('Reset today’s daily routine checklist?')) return; S.set('routine', { date: dateKey(), state: {} }); renderAll(); toast('Today’s routine was reset.'); }
+    function renderRoutine() {
+      const routine = getRoutine(); const complete = ROUTINE_ITEMS.filter(item => routine.state[item.id]).length; const percent = Math.round((complete / ROUTINE_ITEMS.length) * 100);
+      ['routine-progress-label', 'routine-progress-label-full'].forEach(idValue => { const element = document.getElementById(idValue); if (element) element.textContent = `${complete} of ${ROUTINE_ITEMS.length} complete`; });
+      ['routine-progress-pct', 'routine-progress-pct-full'].forEach(idValue => { const element = document.getElementById(idValue); if (element) element.textContent = `${percent}%`; });
+      ['routine-progress-bar', 'routine-progress-bar-full'].forEach(idValue => { const element = document.getElementById(idValue); if (element) element.style.width = `${percent}%`; });
+      const compact = document.getElementById('dashboard-routine');
+      if (compact) compact.innerHTML = ROUTINE_ITEMS.map(item => `<div class="routine-row ${routine.state[item.id] ? 'done' : ''}"><input class="routine-check" type="checkbox" id="dash-${item.id}" ${routine.state[item.id] ? 'checked' : ''} onchange="setRoutine('${item.id}',this.checked)"><label for="dash-${item.id}">${esc(item.text)}</label></div>`).join('');
+      const full = document.getElementById('routine-list');
+      if (full) full.innerHTML = ROUTINE_ITEMS.map(item => `<div class="routine-row ${routine.state[item.id] ? 'done' : ''}"><input class="routine-check" type="checkbox" id="full-${item.id}" ${routine.state[item.id] ? 'checked' : ''} onchange="setRoutine('${item.id}',this.checked)"><label for="full-${item.id}">${esc(item.text)}</label></div>`).join('');
+      return { complete, percent };
+    }
+
+    function updateSite(siteId, value) { if (!SITE_DEFS.some(site => site.id === siteId)) return; sites[siteId] = ['SECURED', 'ACTIVE', 'PATROL', 'ALERT'].includes(value) ? value : 'SECURED'; S.set('sites', sites); renderAll(); toast(`${SITE_DEFS.find(site => site.id === siteId).name} set to ${sites[siteId]}.`); }
+    function renderSites() {
+      const container = document.getElementById('site-status-list'); if (!container) return;
+      container.innerHTML = SITE_DEFS.map(site => { const status = sites[site.id] || 'SECURED'; return `<div class="site-row"><span class="site-dot ${statusClass(status)}" aria-hidden="true"></span><div><p class="site-name">${esc(site.name)}</p><p class="site-meta">${esc(site.detail)} · <span class="status-badge ${statusClass(status)}">${esc(status)}</span></p></div><select aria-label="${esc(site.name)} status" onchange="updateSite('${site.id}',this.value)"><option ${status === 'SECURED' ? 'selected' : ''}>SECURED</option><option ${status === 'ACTIVE' ? 'selected' : ''}>ACTIVE</option><option ${status === 'PATROL' ? 'selected' : ''}>PATROL</option><option ${status === 'ALERT' ? 'selected' : ''}>ALERT</option></select></div>`; }).join('');
+    }
+
+    function addReminder() {
+      const title = safeText(document.getElementById('reminder-title').value, 500); const date = dateValid(document.getElementById('reminder-date').value);
+      if (!title || !date) { toast('A reminder needs both a title and date.'); return; }
+      reminders.push({ id: id('rem'), title, date, cat: document.getElementById('reminder-category').value, notes: safeText(document.getElementById('reminder-notes').value, 3000), done: false, created: new Date().toISOString() });
+      S.set('rem', reminders); document.getElementById('reminder-title').value = ''; document.getElementById('reminder-date').value = dateKey(); document.getElementById('reminder-notes').value = ''; renderAll(); toast('Reminder set.');
+    }
+    function toggleReminder(reminderId) { const entry = reminders.find(item => item.id === reminderId); if (!entry) return; entry.done = !entry.done; S.set('rem', reminders); renderAll(); toast(entry.done ? 'Reminder marked complete.' : 'Reminder re-opened.'); }
+    function deleteReminder(reminderId) { reminders = reminders.filter(item => item.id !== reminderId); S.set('rem', reminders); renderAll(); toast('Reminder removed.'); }
+    function clearCompletedReminders() { const count = reminders.filter(item => item.done).length; if (!count) { toast('There are no completed reminders to clear.'); return; } if (!confirm(`Remove ${count} completed reminder${count === 1 ? '' : 's'}?`)) return; reminders = reminders.filter(item => !item.done); S.set('rem', reminders); renderAll(); toast('Completed reminders cleared.'); }
+    function reminderStatus(entry) { if (entry.done) return { label: 'Done', className: 'secured' }; if (entry.date < dateKey()) return { label: 'Overdue', className: 'alert' }; if (entry.date === dateKey()) return { label: 'Today', className: 'patrol' }; return { label: 'Open', className: entry.cat === 'urgent' ? 'alert' : 'active' }; }
+    function renderReminders() {
+      const container = document.getElementById('reminder-list'); const label = document.getElementById('reminder-count');
+      const list = [...reminders].sort((a, b) => Number(a.done) - Number(b.done) || a.date.localeCompare(b.date)); const open = list.filter(item => !item.done).length;
+      if (label) label.textContent = `${open} active · ${list.length} total`;
+      if (!container) return;
+      if (!list.length) { container.innerHTML = '<div class="empty">No reminders have been set.</div>'; return; }
+      container.innerHTML = list.map(entry => { const status = reminderStatus(entry); return `<div class="list-row ${entry.done ? 'completed' : ''}"><input class="item-check" type="checkbox" aria-label="Toggle reminder completion" ${entry.done ? 'checked' : ''} onchange="toggleReminder('${esc(entry.id)}')"><div class="item-body"><div class="item-title">${esc(entry.title)} <span class="tag ${entry.cat}">${esc(entry.cat)}</span> <span class="status-badge ${status.className}">${status.label}</span></div><div class="item-meta">${formatDate(entry.date)}${entry.notes ? ' · ' + esc(entry.notes) : ''}</div></div><button class="button ghost" type="button" aria-label="Delete reminder" onclick="deleteReminder('${esc(entry.id)}')">Remove</button></div>`; }).join('');
+    }
+
+    function addEvent() {
+      const title = safeText(document.getElementById('event-title').value, 500); const date = dateValid(document.getElementById('event-date').value);
+      if (!title || !date) { toast('An event needs both a title and date.'); return; }
+      events.push({ id: id('evt'), title, date, time: timeValid(document.getElementById('event-time').value), type: document.getElementById('event-type').value === 'personal' ? 'personal' : 'work', created: new Date().toISOString() });
+      S.set('ev', events); document.getElementById('event-title').value = ''; document.getElementById('event-time').value = ''; renderAll(); toast('Event added to the schedule.');
+    }
+    function deleteEvent(eventId) { events = events.filter(item => item.id !== eventId); S.set('ev', events); renderAll(); toast('Event removed.'); }
+    function renderEvents() {
+      const container = document.getElementById('event-list'); const label = document.getElementById('event-count'); const list = [...events].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+      if (label) label.textContent = list.length ? `${list.length} scheduled` : 'No events';
+      if (!container) return; if (!list.length) { container.innerHTML = '<div class="empty">No events have been scheduled.</div>'; return; }
+      container.innerHTML = list.map(entry => `<div class="list-row"><span class="queue-dot ${entry.type === 'personal' ? '' : 'med'}" aria-hidden="true"></span><div class="item-body"><div class="item-title">${esc(entry.title)} <span class="tag ${entry.type}">${entry.type}</span></div><div class="item-meta">${formatDate(entry.date)}${entry.time ? ' · ' + esc(entry.time) : ''}</div></div><button class="button ghost" type="button" aria-label="Delete event" onclick="deleteEvent('${esc(entry.id)}')">Remove</button></div>`).join('');
+    }
+    function renderWeek() {
+      const grid = document.getElementById('week-grid'); if (!grid) return;
+      const current = new Date(); const weekday = current.getDay(); const mondayOffset = weekday === 0 ? -6 : 1 - weekday; const monday = new Date(current.getFullYear(), current.getMonth(), current.getDate() + mondayOffset);
+      const dayNames = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']; let output = '';
+      for (let offset = 0; offset < 7; offset += 1) {
+        const date = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + offset); const key = dateKey(date); const dayEvents = events.filter(entry => entry.date === key); const dayReminders = reminders.filter(entry => entry.date === key && !entry.done);
+        output += `<div class="day-card ${key === dateKey() ? 'today' : ''}"><div class="day-label">${dayNames[offset]}</div><div class="day-number">${date.getDate()}</div>${dayEvents.map(entry => `<div class="day-event ${entry.type === 'personal' ? 'personal' : ''}" title="${esc(entry.title)}">${entry.time ? esc(entry.time) + ' ' : ''}${esc(entry.title)}</div>`).join('')}${dayReminders.map(entry => `<div class="day-event reminder" title="${esc(entry.title)}">REM ${esc(entry.title)}</div>`).join('')}</div>`;
+      }
+      grid.innerHTML = output;
+    }
+
+    function addComms() {
+      const message = safeText(document.getElementById('comms-message').value, 5000); if (!message) { toast('Enter a communication summary before logging it.'); return; }
+      const now = new Date(); commsLog.unshift({ id: id('comms'), from: safeText(document.getElementById('comms-from').value, 300), msg: message, type: safeText(document.getElementById('comms-type').value, 80), time: now.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit', hour12: false }), date: dateKey(now), created: now.toISOString() });
+      S.set('cl', commsLog); document.getElementById('comms-from').value = ''; document.getElementById('comms-message').value = ''; renderAll(); toast('Communication logged.');
+    }
+    function deleteComms(commsId) { commsLog = commsLog.filter(item => item.id !== commsId); S.set('cl', commsLog); renderAll(); toast('Communication entry removed.'); }
+    function clearComms() { if (!commsLog.length) { toast('The communications log is already empty.'); return; } if (!confirm(`Clear all ${commsLog.length} communication log entries?`)) return; commsLog = []; S.set('cl', commsLog); renderAll(); toast('Communications log cleared.'); }
+    function renderComms() {
+      const container = document.getElementById('comms-list'); const label = document.getElementById('comms-count'); const query = safeText(document.getElementById('comms-search')?.value || '', 200).toLowerCase();
+      const filtered = commsLog.filter(item => [item.from, item.msg, item.type, item.date].join(' ').toLowerCase().includes(query));
+      if (label) label.textContent = query ? `${filtered.length} matching entries` : `${commsLog.length} log ${commsLog.length === 1 ? 'entry' : 'entries'}`;
+      if (!container) return; if (!filtered.length) { container.innerHTML = `<div class="empty">${query ? 'No communication entries match your filter.' : 'No communications logged yet.'}</div>`; return; }
+      container.innerHTML = filtered.map(entry => `<div class="list-row"><div class="item-body"><div class="item-title">${esc(entry.msg)}</div><div class="item-meta">${esc(entry.time)} · ${formatDate(entry.date)} · ${esc(entry.from || 'Unspecified source')} · <span class="tag work">${esc(entry.type)}</span></div></div><button class="button ghost" type="button" aria-label="Delete communication" onclick="deleteComms('${esc(entry.id)}')">Remove</button></div>`).join('');
+    }
+
+    function addNote() {
+      const title = safeText(document.getElementById('note-title').value, 300); const content = safeText(document.getElementById('note-content').value, 8000); if (!title && !content) { toast('Add a title or note content before saving.'); return; }
+      notes.unshift({ id: id('note'), title: title || 'Untitled note', content, tag: document.getElementById('note-tag').value, created: new Date().toISOString() }); S.set('notes', notes); document.getElementById('note-title').value = ''; document.getElementById('note-content').value = ''; renderAll(); toast('Note saved.');
+    }
+    function deleteNote(noteId) { notes = notes.filter(item => item.id !== noteId); S.set('notes', notes); renderAll(); toast('Note removed.'); }
+    function renderNotes() {
+      const container = document.getElementById('note-list'); const label = document.getElementById('note-count'); const query = safeText(document.getElementById('note-search')?.value || '', 200).toLowerCase();
+      const filtered = notes.filter(item => [item.title, item.content, item.tag].join(' ').toLowerCase().includes(query)); if (label) label.textContent = query ? `${filtered.length} matching notes` : `${notes.length} saved ${notes.length === 1 ? 'note' : 'notes'}`;
+      if (!container) return; if (!filtered.length) { container.innerHTML = `<div class="empty">${query ? 'No notes match your search.' : 'No notes saved yet.'}</div>`; return; }
+      container.innerHTML = filtered.map(entry => `<div class="list-row"><div class="item-body"><div class="item-title">${esc(entry.title)} <span class="tag ${entry.tag}">${esc(entry.tag)}</span></div>${entry.content ? `<div class="item-detail">${esc(entry.content).replace(/\n/g, '<br>')}</div>` : ''}<div class="item-meta">Saved ${new Intl.DateTimeFormat('en-ZA', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(entry.created))}</div></div><button class="button ghost" type="button" aria-label="Delete note" onclick="deleteNote('${esc(entry.id)}')">Remove</button></div>`).join('');
+    }
+
+    function quickCapture(kind) {
+      const input = document.getElementById('quick-text'); const text = safeText(input.value, 500); if (!text) { toast('Enter something to capture first.'); return; }
+      if (kind === 'task') { const priority = document.getElementById('quick-priority').value; workTasks.unshift({ id: id('work'), text, priority, done: false, created: new Date().toISOString() }); S.set('wt', workTasks); toast('Work task captured.'); }
+      if (kind === 'reminder') { reminders.push({ id: id('rem'), title: text, date: dateKey(), cat: 'work', notes: '', done: false, created: new Date().toISOString() }); S.set('rem', reminders); toast('Reminder added for today.'); }
+      if (kind === 'note') { notes.unshift({ id: id('note'), title: 'Quick capture', content: text, tag: 'work', created: new Date().toISOString() }); S.set('notes', notes); toast('Quick note saved.'); }
+      input.value = ''; renderAll();
+    }
+
+    function saveEODDraft() { const draft = {}; document.querySelectorAll('[data-eod]').forEach(element => { draft[element.id] = element.type === 'checkbox' ? element.checked : element.value; }); S.set('eod-draft', draft); }
+    function loadEODDraft() { const draft = S.get('eod-draft', {}); if (!draft || typeof draft !== 'object') return; document.querySelectorAll('[data-eod]').forEach(element => { if (!(element.id in draft)) return; if (element.type === 'checkbox') element.checked = Boolean(draft[element.id]); else element.value = safeText(draft[element.id], element.tagName === 'TEXTAREA' ? 5000 : 200); }); }
+    function eodField(idValue) { return safeText(document.getElementById(idValue)?.value, 5000); }
+    function generateEOD() {
+      saveEODDraft(); const sitesCovered = SITE_DEFS.filter((_, index) => document.getElementById(`eod-site-${index + 1}`).checked).map(site => site.name); const routine = getRoutine(); const completedRoutine = ROUTINE_ITEMS.filter(item => routine.state[item.id]).length;
+      const pending = [...workTasks, ...personalTasks].filter(item => !item.done && item.priority === 'high').slice(0, 5); const name = eodField('eod-name') || 'Philip'; const start = eodField('eod-start'); const end = eodField('eod-end'); const incidents = eodField('eod-incidents'); const access = eodField('eod-access'); const additional = eodField('eod-notes');
+      const lines = ['SICE SOC OPS SECURITY BRIEF', `AO: Soft Ice Catering • APS Warehouse • Unit 13`, 'REPORT: End-of-Day Handover', `DATE: ${new Intl.DateTimeFormat('en-ZA', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).format(new Date()).toUpperCase()}`, `OFFICER: ${name}`];
+      if (start || end) lines.push(`SHIFT: ${start || '—'} – ${end || '—'}`);
+      lines.push('', 'SITES COVERED:', sitesCovered.length ? sitesCovered.map(site => `• ${site}`).join('\n') : '• Not specified');
+      lines.push('', 'SITE POSTURE:', SITE_DEFS.map(site => `• ${site.name}: ${sites[site.id] || 'SECURED'}`).join('\n'));
+      lines.push('', `SECURITY CLOSE: ${eodField('eod-security') || 'Not specified'}`, `ROUTINE: ${completedRoutine}/${ROUTINE_ITEMS.length} complete`);
+      lines.push('', 'INCIDENTS / ISSUES:', incidents || 'Negative. No incidents or issues reported.');
+      lines.push('', 'ACCESS / VISITORS / DELIVERIES:', access || 'Negative. No access, visitor, or delivery information recorded.');
+      if (pending.length) lines.push('', 'OPEN HIGH-PRIORITY ACTIONS:', pending.map(item => `• ${item.text}`).join('\n'));
+      if (additional) lines.push('', 'ADDITIONAL NOTES / HANDOVER:', additional);
+      lines.push('', 'Delta-6, out.'); const report = lines.join('\n'); const preview = document.getElementById('eod-preview'); preview.textContent = report; preview.classList.remove('placeholder');
+      if (!routine.state.r4) { routine.state.r4 = true; S.set('routine', routine); } renderAll(); toast('EOD report generated.');
+    }
+    function getReport() { const report = document.getElementById('eod-preview').textContent; return report.includes('Your operational report will appear') ? '' : report; }
+    async function copyEOD() { const report = getReport(); if (!report) { toast('Generate the report first.'); return; } try { await navigator.clipboard.writeText(report); toast('Report copied to clipboard.'); } catch { const area = document.createElement('textarea'); area.value = report; area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.select(); document.execCommand('copy'); area.remove(); toast('Report copied to clipboard.'); } }
+    async function shareEOD() { const report = getReport(); if (!report) { toast('Generate the report first.'); return; } if (navigator.share) { try { await navigator.share({ title: 'SICE EOD Report', text: report }); return; } catch (error) { if (error.name === 'AbortError') return; } } window.open(`https://wa.me/?text=${encodeURIComponent(report)}`, '_blank', 'noopener'); }
+
+    function renderDashboard() {
+      const allTasks = [...workTasks, ...personalTasks]; const openTasks = allTasks.filter(item => !item.done); const highTasks = openTasks.filter(item => item.priority === 'high'); const routine = renderRoutine(); const activeReminders = reminders.filter(item => !item.done); const todayReminders = activeReminders.filter(item => item.date === dateKey()); const todayComms = commsLog.filter(item => item.date === dateKey()).length;
+      document.getElementById('m-open-tasks').textContent = openTasks.length; document.getElementById('m-high-tasks').textContent = highTasks.length; document.getElementById('m-routine').textContent = `${routine.complete}/${ROUTINE_ITEMS.length}`; document.getElementById('m-due-today').textContent = todayReminders.length; document.getElementById('m-comms-today').textContent = todayComms;
+      const alertCount = SITE_DEFS.filter(site => sites[site.id] === 'ALERT').length; const briefing = [];
+      if (alertCount) briefing.push(`${alertCount} site ${alertCount === 1 ? 'is' : 'are'} in ALERT posture`); if (highTasks.length) briefing.push(`${highTasks.length} high-priority ${highTasks.length === 1 ? 'task' : 'tasks'} open`); if (todayReminders.length) briefing.push(`${todayReminders.length} reminder${todayReminders.length === 1 ? '' : 's'} due today`); if (!briefing.length) briefing.push('All sites are clear. No urgent actions are currently recorded.'); document.getElementById('briefing-text').textContent = briefing.join(' · ');
+      const queue = document.getElementById('priority-queue'); const queueItems = [...openTasks].sort((a, b) => priorityRank[a.priority] - priorityRank[b.priority] || String(b.created).localeCompare(String(a.created))).slice(0, 7); queue.innerHTML = queueItems.length ? queueItems.map(item => `<div class="list-row"><span class="queue-dot ${item.priority}" aria-hidden="true"></span><div class="item-body"><div class="item-title">${esc(item.text)} <span class="priority ${item.priority}">${item.priority}</span></div><div class="item-meta">${workTasks.some(task => task.id === item.id) ? 'Work register' : 'Personal register'}</div></div></div>`).join('') : '<div class="empty">No open tasks. The queue is clear.</div>';
+      const end = new Date(); end.setDate(end.getDate() + 7); const until = dateKey(end); const timeline = [
+        ...events.filter(item => item.date >= dateKey() && item.date <= until).map(item => ({ type: item.type === 'personal' ? 'Personal event' : 'Work event', title: item.title, date: item.date, time: item.time, className: item.type === 'personal' ? '' : 'med' })),
+        ...activeReminders.filter(item => item.date >= dateKey() && item.date <= until).map(item => ({ type: 'Reminder', title: item.title, date: item.date, time: '', className: item.cat === 'urgent' ? 'high' : 'med' }))
+      ].sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)).slice(0, 9);
+      const upcoming = document.getElementById('upcoming-list'); upcoming.innerHTML = timeline.length ? timeline.map(item => `<div class="timeline-row"><span class="queue-dot ${item.className}" aria-hidden="true"></span><div><div class="item-title">${esc(item.title)}</div><div class="timeline-type">${esc(item.type)}${item.time ? ' · ' + esc(item.time) : ''}</div></div><div class="timeline-date">${formatDate(item.date, { day: '2-digit', month: 'short' })}</div></div>`).join('') : '<div class="empty">No scheduled activity in the next seven days.</div>';
+      renderSites();
+    }
+
+    function updateDataSummary() {
+      const payload = buildBackup(); const json = JSON.stringify(payload); const count = workTasks.length + personalTasks.length + reminders.length + events.length + commsLog.length + notes.length; const bytes = new Blob([json]).size; const size = bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`;
+      const items = document.getElementById('data-items'); const dataSize = document.getElementById('data-size'); const save = document.getElementById('data-save'); if (items) items.textContent = count; if (dataSize) dataSize.textContent = size; if (save) save.textContent = lastSavedAt ? lastSavedAt.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' }) : 'Current';
+    }
+    function buildBackup() { return { app: 'SICE Command Centre', version: APP_VERSION, exportedAt: new Date().toISOString(), data: { wt: workTasks, pt: personalTasks, rem: reminders, ev: events, cl: commsLog, notes, routine: S.get('routine', {}), sites, eodDraft: S.get('eod-draft', {}) } }; }
+    function exportData() { const payload = JSON.stringify(buildBackup(), null, 2); const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' })); const anchor = document.createElement('a'); anchor.href = url; anchor.download = `sice-command-centre-backup-${dateKey()}.json`; document.body.appendChild(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Backup exported to your downloads.'); }
+    function importData(event) {
+      const file = event.target.files?.[0]; event.target.value = ''; if (!file) return; if (file.size > 5 * 1024 * 1024) { toast('Backup is too large to import.'); return; }
+      const reader = new FileReader(); reader.onload = () => { try { const parsed = JSON.parse(reader.result); const data = parsed?.data; if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid backup structure'); if (!confirm('Restore this backup? Current local data will be replaced.')) return; workTasks = normaliseTasks(data.wt, 'work'); personalTasks = normaliseTasks(data.pt, 'personal'); reminders = normaliseReminders(data.rem); events = normaliseEvents(data.ev); commsLog = normaliseComms(data.cl); notes = normaliseNotes(data.notes); sites = data.sites && typeof data.sites === 'object' && !Array.isArray(data.sites) ? data.sites : {}; SITE_DEFS.forEach(site => { if (!['SECURED', 'ACTIVE', 'PATROL', 'ALERT'].includes(sites[site.id])) sites[site.id] = 'SECURED'; }); S.set('wt', workTasks); S.set('pt', personalTasks); S.set('rem', reminders); S.set('ev', events); S.set('cl', commsLog); S.set('notes', notes); S.set('sites', sites); S.set('routine', data.routine && typeof data.routine === 'object' ? data.routine : {}); S.set('eod-draft', data.eodDraft && typeof data.eodDraft === 'object' ? data.eodDraft : {}); loadEODDraft(); renderAll(); toast('Backup restored successfully.'); } catch { toast('That file is not a valid Command Centre backup.'); } }; reader.readAsText(file);
+    }
+    function clearAllData() { if (!confirm('Permanently clear all Command Centre data on this device? Export a backup first if you might need it.')) return; ['wt', 'pt', 'rem', 'ev', 'cl', 'notes', 'routine', 'sites', 'eod-draft'].forEach(key => S.remove(key)); workTasks = []; personalTasks = []; reminders = []; events = []; commsLog = []; notes = []; sites = {}; SITE_DEFS.forEach(site => { sites[site.id] = 'SECURED'; }); document.querySelectorAll('[data-eod]').forEach(element => { if (element.type === 'checkbox') element.checked = false; else element.value = element.id === 'eod-name' ? 'Philip' : ''; }); document.getElementById('eod-security').value = 'All sites secured and armed'; document.getElementById('eod-preview').textContent = 'Your operational report will appear here when generated.'; document.getElementById('eod-preview').classList.add('placeholder'); renderAll(); toast('All local Command Centre data was cleared.'); }
+
+    function dismissInstall() { document.getElementById('install-banner').classList.remove('show'); }
+    window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); deferredInstallPrompt = event; document.getElementById('install-banner').classList.add('show'); });
+    document.getElementById('install-btn').addEventListener('click', async () => { if (!deferredInstallPrompt) return; deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; dismissInstall(); });
+    window.addEventListener('appinstalled', () => { dismissInstall(); toast('Command Centre installed successfully.'); });
+
+    function renderAll() { renderDashboard(); renderTasks('work'); renderTasks('personal'); renderReminders(); renderWeek(); renderEvents(); renderComms(); renderNotes(); updateDataSummary(); }
+    function bindEnter(idValue, callback) { const element = document.getElementById(idValue); if (element) element.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); callback(); } }); }
+
+    window.addEventListener('load', () => {
+      tick(); setInterval(tick, 1000); document.getElementById('event-date').value = dateKey(); document.getElementById('reminder-date').value = dateKey(); loadEODDraft(); document.querySelectorAll('[data-eod]').forEach(element => { element.addEventListener('input', saveEODDraft); element.addEventListener('change', saveEODDraft); }); bindEnter('quick-text', () => quickCapture('task')); bindEnter('new-work', () => addTask('work')); bindEnter('new-personal', () => addTask('personal')); bindEnter('event-title', addEvent); bindEnter('reminder-title', addReminder); renderAll();
+    });
+    if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  </script>
+</body>
+</html>
